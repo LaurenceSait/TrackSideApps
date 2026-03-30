@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Risk Assessment Builder — Level 3 Motorsport</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root {
+  --bg:        #F8F9FA;
+  --surface:   #FFFFFF;
+  --surface2:  #F1F3F5;
+  --surface3:  #E9ECEF;
+  --ink:       #0D1117;
+  --ink2:      #1C2526;
+  --muted:     #6C757D;
+  --dim:       #ADB5BD;
+  --rule:      #DEE2E6;
+  --rule2:     #CED4DA;
+  --text:      #212529;
+  --text2:     #495057;
+  --lime:      #5C940D;
+  --lime-bg:   #F4FCE3;
+  --lime-mid:  #82C91E;
+  --lime-pale: #E9FAC8;
+  --red:       #C92A2A;
+  --red-bg:    #FFF5F5;
+  --red-mid:   #FA5252;
+  --amber:     #E67700;
+  --amber-bg:  #FFF9DB;
+  --amber-mid: #FCC419;
+  --blue:      #1971C2;
+  --blue-bg:   #E7F5FF;
+  --fh: 'Outfit', sans-serif;
+  --fm: 'JetBrains Mono', monospace;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--fh);
+  min-height: 100vh;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  height: 56px;
+  background: var(--ink);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px;
+  position: sticky; top: 0; z-index: 200;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.tb-left { display:flex; align-items:center; gap:12px; }
+.tb-logo {
+  width: 32px; height: 32px;
+  background: var(--lime-mid);
+  border-radius: 6px;
+  display: flex; align-items:center; justify-content:center;
+  font-size: 16px; font-weight: 800; color: white;
+  font-family: var(--fh);
+}
+.tb-brand { font-family:var(--fh); font-weight:700; font-size:16px; color:#fff; letter-spacing:0.5px; }
+.tb-brand span { color: var(--lime-mid); }
+.tb-sep { width:1px; height:20px; background:#333; }
+.tb-sub { font-family:var(--fm); font-size:11px; color:#666; letter-spacing:1px; }
+.tb-right { display:flex; gap:8px; align-items:center; }
+.tbtn {
+  padding: 7px 14px; border-radius: 6px;
+  font-family: var(--fm); font-size: 11px; letter-spacing: 0.5px;
+  cursor: pointer; transition: all 0.15s; border: 1px solid transparent;
+  display: flex; align-items:center; gap:5px;
+}
+.tbtn.ghost { background:transparent; border-color:#333; color:#aaa; }
+.tbtn.ghost:hover { border-color:#666; color:#fff; }
+.tbtn.primary { background: var(--lime); border-color: var(--lime); color: #fff; font-weight:600; }
+.tbtn.primary:hover { background: var(--lime-mid); border-color: var(--lime-mid); }
+.tbtn:disabled { opacity:0.4; cursor:not-allowed; }
+.ra-count { font-family:var(--fm); font-size:11px; color:#888; padding:5px 10px; background:#1a1a1a; border-radius:4px; }
+
+/* ── HERO ── */
+.hero {
+  background: linear-gradient(135deg, var(--ink) 0%, #1a2332 100%);
+  padding: 40px 28px 32px;
+  border-bottom: 3px solid var(--lime-mid);
+  position: relative; overflow: hidden;
+}
+.hero::after {
+  content: 'RISK';
+  position: absolute; right: -20px; top: -10px;
+  font-family: var(--fh); font-weight: 800; font-size: 140px;
+  color: rgba(255,255,255,0.02); line-height: 1; pointer-events: none;
+  letter-spacing: -4px;
+}
+.hero-kicker { font-family:var(--fm); font-size:10px; letter-spacing:3px; color:var(--lime-mid); margin-bottom:8px; text-transform:uppercase; }
+.hero-title { font-family:var(--fh); font-weight:800; font-size:clamp(28px,4vw,44px); color:#fff; line-height:1; margin-bottom:6px; }
+.hero-title em { color:var(--lime-mid); font-style:normal; }
+.hero-sub { font-size:13px; color:#888; font-weight:300; margin-bottom:24px; }
+
+/* Assessment header card */
+.assessment-card {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px; padding: 18px 20px;
+  max-width: 900px;
+}
+.ac-title { font-family:var(--fm); font-size:9px; letter-spacing:2.5px; color:var(--lime-mid); margin-bottom:12px; text-transform:uppercase; display:flex; align-items:center; gap:8px; }
+.ac-title::after { content:''; flex:1; height:1px; background:rgba(255,255,255,0.08); }
+.ac-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px,1fr)); gap:10px; }
+.af { display:flex; flex-direction:column; gap:4px; }
+.af label { font-family:var(--fm); font-size:9px; letter-spacing:1px; color:#666; text-transform:uppercase; }
+.af input, .af select, .af textarea {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius:5px; padding:7px 10px;
+  color:#fff; font-family:var(--fh); font-size:13px;
+  outline:none; transition:border-color 0.15s; width:100%;
+}
+.af input:focus, .af select:focus, .af textarea:focus { border-color:var(--lime-mid); }
+.af select option { background:#1a1a1a; }
+.af.wide { grid-column:span 2; }
+
+/* ── MAIN LAYOUT ── */
+.layout { display:grid; grid-template-columns:280px 1fr; min-height:calc(100vh - 56px); }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--rule);
+  padding: 16px 0;
+  position: sticky; top:56px;
+  height: calc(100vh - 56px);
+  overflow-y: auto;
+}
+.sb-hdr {
+  padding: 0 14px 12px;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 8px;
+}
+.sb-title { font-family:var(--fm); font-size:9px; letter-spacing:2px; color:var(--muted); text-transform:uppercase; margin-bottom:10px; }
+.add-ha-btn {
+  width:100%; padding:10px;
+  background: var(--lime-bg);
+  border: 1.5px dashed var(--lime-mid);
+  border-radius:6px; cursor:pointer;
+  font-family:var(--fh); font-weight:700; font-size:13px;
+  letter-spacing:1px; color:var(--lime);
+  transition:all 0.15s; display:flex; align-items:center; justify-content:center; gap:6px;
+}
+.add-ha-btn:hover { background:var(--lime-pale); }
+
+.ha-list { padding:8px; }
+.ha-card {
+  border: 1px solid var(--rule);
+  border-radius:7px; padding:10px 12px;
+  margin-bottom:5px; cursor:pointer;
+  transition:all 0.12s; background:var(--surface);
+  position:relative; overflow:hidden;
+}
+.ha-card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; transition:background 0.12s; background:var(--rule2); }
+.ha-card:hover { border-color:var(--rule2); }
+.ha-card.active { border-color:rgba(130,201,30,0.4); background:var(--lime-bg); }
+.ha-card.active::before { background:var(--lime-mid); }
+.ha-card.risk-low::before { background:#37B24D; }
+.ha-card.risk-medium::before { background:var(--amber-mid); }
+.ha-card.risk-high::before { background:#F03E3E; }
+.ha-card.risk-critical::before { background:#862E9C; }
+.ha-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:4px; }
+.ha-num { font-family:var(--fm); font-size:9px; color:var(--dim); }
+.ha-hazard { font-size:13px; font-weight:600; color:var(--text); line-height:1.3; }
+.ha-card.active .ha-hazard { color:var(--lime); }
+.ha-meta { display:flex; gap:5px; margin-top:5px; flex-wrap:wrap; }
+.risk-chip {
+  font-family:var(--fm); font-size:9px; padding:2px 7px; border-radius:10px;
+  font-weight:500;
+}
+.rc-low { background:#D3F9D8; color:#2B8A3E; }
+.rc-medium { background:#FFF3BF; color:#E67700; }
+.rc-high { background:#FFE3E3; color:#C92A2A; }
+.rc-critical { background:#F3D9FA; color:#862E9C; }
+.rc-na { background:var(--surface3); color:var(--muted); }
+
+.no-hazards { padding:24px 14px; text-align:center; font-size:12px; color:var(--muted); line-height:1.6; }
+.no-hazards .icon { font-size:28px; margin-bottom:8px; }
+
+/* ── MAIN ── */
+.main { overflow-y:auto; background:var(--bg); }
+.empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:400px; gap:12px; color:var(--muted); padding:40px; }
+.empty-state .big-icon { font-size:48px; opacity:0.3; }
+.empty-state h2 { font-family:var(--fh); font-size:22px; font-weight:700; color:var(--muted); }
+.empty-state p { font-size:13px; text-align:center; max-width:300px; line-height:1.6; }
+
+/* HAZARD DETAIL */
+.hd { animation:fadeIn 0.18s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:translateY(0);} }
+
+.hd-header {
+  padding:20px 24px 16px;
+  background:var(--surface);
+  border-bottom:1px solid var(--rule);
+  position:sticky; top:0; z-index:10;
+  display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+}
+.hdh-left {}
+.hdh-kicker { font-family:var(--fm); font-size:9px; letter-spacing:2px; color:var(--lime); margin-bottom:4px; text-transform:uppercase; }
+.hdh-title { font-family:var(--fh); font-size:24px; font-weight:800; color:var(--ink); }
+.hdh-title em { color:var(--lime); font-style:normal; }
+.hdh-right { display:flex; gap:8px; align-items:flex-start; }
+
+.hd-body { padding:0 24px 40px; }
+
+/* SECTION blocks */
+.sec { margin-top:20px; }
+.sec-hdr {
+  display:flex; align-items:center; gap:8px;
+  margin-bottom:10px; padding-bottom:7px;
+  border-bottom:2px solid var(--lime-pale);
+}
+.sec-num {
+  width:24px; height:24px; border-radius:50%;
+  background:var(--lime); color:#fff;
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--fm); font-size:10px; font-weight:600;
+  flex-shrink:0;
+}
+.sec-title { font-family:var(--fh); font-size:14px; font-weight:700; color:var(--ink2); text-transform:uppercase; letter-spacing:1px; }
+
+/* FIELDS */
+.field-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr)); gap:10px; }
+.field-grid.cols2 { grid-template-columns:1fr 1fr; }
+.field-grid.cols3 { grid-template-columns:1fr 1fr 1fr; }
+.ff { display:flex; flex-direction:column; gap:4px; }
+.ff label { font-family:var(--fm); font-size:9px; letter-spacing:1px; color:var(--muted); text-transform:uppercase; }
+.ff input, .ff select, .ff textarea {
+  background:var(--surface);
+  border:1px solid var(--rule2);
+  border-radius:5px; padding:8px 10px;
+  color:var(--text); font-family:var(--fh); font-size:13px;
+  outline:none; transition:border-color 0.15s; width:100%;
+}
+.ff input:focus, .ff select:focus, .ff textarea:focus { border-color:var(--lime-mid); }
+.ff select option { background:var(--surface); }
+.ff textarea { resize:vertical; min-height:60px; line-height:1.5; }
+.ff.full { grid-column:1/-1; }
+
+/* RISK MATRIX */
+.risk-matrix-wrap {
+  background:var(--surface); border:1px solid var(--rule);
+  border-radius:8px; padding:16px; margin-top:6px;
+}
+.rm-title { font-family:var(--fm); font-size:9px; letter-spacing:2px; color:var(--muted); margin-bottom:12px; text-transform:uppercase; }
+.rm-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+.rm-item { display:flex; flex-direction:column; gap:4px; }
+.rm-item label { font-family:var(--fm); font-size:9px; letter-spacing:1px; color:var(--muted); text-transform:uppercase; }
+.rm-item select {
+  background:var(--surface2); border:1px solid var(--rule2);
+  border-radius:5px; padding:8px 10px;
+  color:var(--text); font-family:var(--fh); font-size:13px;
+  outline:none; cursor:pointer; transition:border-color 0.15s;
+}
+.rm-item select:focus { border-color:var(--lime-mid); }
+.rm-item select option { background:var(--surface); }
+
+/* RISK SCORE DISPLAY */
+.risk-score-display {
+  display:flex; align-items:center; gap:12px;
+  padding:12px 16px; border-radius:8px;
+  margin-top:12px; border:2px solid;
+  transition:all 0.2s;
+}
+.rsd-label { font-family:var(--fm); font-size:10px; letter-spacing:1px; color:inherit; text-transform:uppercase; }
+.rsd-score { font-family:var(--fh); font-weight:800; font-size:36px; line-height:1; }
+.rsd-text { font-family:var(--fh); font-weight:700; font-size:18px; }
+.rsd-desc { font-size:12px; font-weight:300; margin-top:2px; opacity:0.8; }
+.rsd-low { background:#F4FCE3; border-color:#82C91E; color:#2F9E44; }
+.rsd-medium { background:#FFF9DB; border-color:#FCC419; color:#E67700; }
+.rsd-high { background:#FFE3E3; border-color:#FA5252; color:#C92A2A; }
+.rsd-critical { background:#F3D9FA; border-color:#CC5DE8; color:#862E9C; }
+.rsd-na { background:var(--surface2); border-color:var(--rule2); color:var(--muted); }
+
+/* CONTROLS SECTION */
+.controls-list { display:flex; flex-direction:column; gap:6px; }
+.control-row {
+  display:grid; grid-template-columns:28px 1fr 130px 80px;
+  align-items:center; gap:6px;
+  background:var(--surface); border:1px solid var(--rule);
+  border-radius:6px; padding:8px 10px;
+  transition:border-color 0.12s;
+}
+.control-row:hover { border-color:var(--rule2); }
+.ctrl-num { font-family:var(--fm); font-size:10px; color:var(--dim); text-align:center; }
+.ctrl-input {
+  background:transparent; border:none;
+  color:var(--text); font-family:var(--fh); font-size:13px;
+  outline:none; width:100%;
+}
+.ctrl-input::placeholder { color:var(--dim); font-style:italic; }
+.ctrl-type select {
+  background:var(--surface2); border:1px solid var(--rule);
+  border-radius:4px; padding:4px 6px;
+  color:var(--text2); font-family:var(--fm); font-size:10px;
+  outline:none; cursor:pointer; width:100%;
+}
+.ctrl-type select option { background:var(--surface); }
+.ctrl-del {
+  background:transparent; border:1px solid transparent;
+  color:var(--dim); cursor:pointer; border-radius:4px;
+  padding:4px 8px; font-size:13px; transition:all 0.12s;
+  text-align:center;
+}
+.ctrl-del:hover { color:var(--red-mid); border-color:var(--red-mid); background:var(--red-bg); }
+.add-control-btn {
+  font-family:var(--fm); font-size:10px; letter-spacing:1px;
+  color:var(--lime); background:var(--lime-bg);
+  border:1.5px dashed rgba(130,201,30,0.4);
+  border-radius:5px; padding:7px; cursor:pointer;
+  width:100%; text-align:center; transition:all 0.12s; margin-top:4px;
+}
+.add-control-btn:hover { background:var(--lime-pale); border-color:var(--lime-mid); }
+
+/* RESIDUAL RISK */
+.residual-block {
+  background:var(--surface2); border:1px solid var(--rule);
+  border-radius:8px; padding:14px; margin-top:6px;
+}
+
+/* PERSONS AT RISK */
+.par-grid { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+.par-chip {
+  display:flex; align-items:center; gap:5px;
+  background:var(--surface); border:1px solid var(--rule2);
+  border-radius:20px; padding:5px 12px; cursor:pointer;
+  font-size:12px; font-family:var(--fh); font-weight:500;
+  color:var(--text2); transition:all 0.12s;
+  user-select:none;
+}
+.par-chip:hover { border-color:var(--lime-mid); }
+.par-chip.selected { background:var(--lime-bg); border-color:var(--lime-mid); color:var(--lime); }
+.par-chip.selected::before { content:'✓ '; font-size:11px; }
+
+/* ACTION ROW */
+.action-bar {
+  display:flex; gap:8px; align-items:center;
+  padding:14px 24px; background:var(--surface);
+  border-top:1px solid var(--rule);
+  margin-top:10px;
+}
+.action-bar .tbtn { font-size:12px; padding:8px 16px; }
+
+/* SUMMARY PANEL */
+.summary-panel { padding:24px; }
+.summary-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:20px; }
+.stat-card {
+  background:var(--surface); border:1px solid var(--rule);
+  border-radius:8px; padding:14px; text-align:center;
+}
+.stat-card .sv { font-family:var(--fh); font-weight:800; font-size:32px; line-height:1; margin-bottom:4px; }
+.stat-card .sl { font-family:var(--fm); font-size:9px; letter-spacing:1.5px; color:var(--muted); text-transform:uppercase; }
+.sv-low { color:#2F9E44; }
+.sv-med { color:var(--amber); }
+.sv-high { color:var(--red); }
+.sv-crit { color:#862E9C; }
+
+.ra-table-wrap { background:var(--surface); border:1px solid var(--rule); border-radius:8px; overflow:hidden; margin-bottom:20px; }
+.ra-table { width:100%; border-collapse:collapse; font-size:13px; }
+.ra-table th { background:var(--ink); color:#fff; font-family:var(--fm); font-size:9px; letter-spacing:1.5px; text-transform:uppercase; padding:10px 12px; text-align:left; }
+.ra-table td { padding:8px 12px; border-bottom:1px solid var(--rule); color:var(--text2); vertical-align:top; }
+.ra-table tr:last-child td { border-bottom:none; }
+.ra-table tr:hover td { background:var(--bg); }
+
+/* scrollbar */
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--rule2); border-radius:2px; }
+
+@media (max-width:720px) {
+  .layout { grid-template-columns:1fr; }
+  .sidebar { display:none; }
+  .rm-grid { grid-template-columns:1fr 1fr; }
+  .summary-stats { grid-template-columns:1fr 1fr; }
+  .control-row { grid-template-columns:28px 1fr; }
+  .ctrl-type, .ctrl-del { display:none; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="tb-left">
+    <div class="tb-logo">RA</div>
+    <div class="tb-brand">MOTORSPORT <span>RISK</span></div>
+    <div class="tb-sep"></div>
+    <div class="tb-sub">RISK ASSESSMENT BUILDER</div>
+  </div>
+  <div class="tb-right">
+    <div class="ra-count" id="raCount">0 Hazards</div>
+    <button class="tbtn ghost" onclick="showSummary()" id="summaryBtn">📋 Summary</button>
+    <button class="tbtn primary" onclick="generatePDF()" id="pdfBtn">⬇ Download PDF</button>
+  </div>
+</div>
+
+<!-- HERO / ASSESSMENT HEADER -->
+<div class="hero">
+  <div class="hero-kicker">Level 3 Motorsport — H&S Documentation</div>
+  <div class="hero-title">RISK <em>ASSESSMENT</em></div>
+  <div class="hero-sub">Identify hazards, assess risk, assign controls, and produce a compliant risk assessment document</div>
+  <div class="assessment-card">
+    <div class="ac-title">Assessment Details</div>
+    <div class="ac-grid">
+      <div class="af"><label>Assessment Title</label><input type="text" id="f-title" placeholder="e.g. Race Day Workshop Risk Assessment"></div>
+      <div class="af"><label>Location / Venue</label><input type="text" id="f-venue" placeholder="e.g. Brands Hatch Circuit"></div>
+      <div class="af"><label>Activity / Task</label><input type="text" id="f-activity" placeholder="e.g. Motorsport Event — Full Race Weekend"></div>
+      <div class="af"><label>Assessment Date</label><input type="date" id="f-date"></div>
+      <div class="af"><label>Review Date</label><input type="date" id="f-review"></div>
+      <div class="af"><label>Assessor Name</label><input type="text" id="f-assessor" placeholder="Name"></div>
+      <div class="af"><label>Approved By</label><input type="text" id="f-approved" placeholder="Name / Role"></div>
+      <div class="af"><label>Department / Team</label><input type="text" id="f-dept" placeholder="e.g. Level 3 Motorsport"></div>
+    </div>
+  </div>
+</div>
+
+<!-- APP LAYOUT -->
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sb-hdr">
+      <div class="sb-title">⬡ Hazards &amp; Risks</div>
+      <div class="add-ha-btn" onclick="addHazard()"><span style="font-size:16px">+</span> ADD HAZARD</div>
+    </div>
+    <div class="ha-list" id="hazardList">
+      <div class="no-hazards">
+        <div class="icon">⚠️</div>
+        <div>No hazards added yet.<br>Press <strong style="color:var(--lime)">+ ADD HAZARD</strong> to begin.</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main" id="mainContent">
+    <div class="empty-state">
+      <div class="big-icon">🛡️</div>
+      <h2>NO HAZARDS YET</h2>
+      <p>Press <strong style="color:var(--lime)">+ Add Hazard</strong> to start building your risk assessment. Each hazard gets its own likelihood, severity, and control measures.</p>
+    </div>
+  </main>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+//  DATA CONSTANTS
+// ══════════════════════════════════════════════════
+const LIKELIHOOD_LABELS = { 1:'Rare', 2:'Unlikely', 3:'Possible', 4:'Likely', 5:'Almost Certain' };
+const SEVERITY_LABELS   = { 1:'Negligible', 2:'Minor', 3:'Moderate', 4:'Major', 5:'Catastrophic' };
+
+const PERSONS_AT_RISK = [
+  'Learners / Students', 'Driver', 'Mechanics / Technicians', 'Tutor / Assessor',
+  'Marshals', 'Public / Spectators', 'Other Competitors', 'Medical Personnel'
+];
+
+const CONTROL_TYPES = ['Engineering','Administrative','PPE','Elimination','Substitution','Isolation'];
+
+const SUGGESTED_HAZARDS = [
+  { hazard:'Fire — fuel, oil or electrical', category:'Fire & Explosion', persons:['Driver','Mechanics / Technicians','Learners / Students'], likelihood:2, severity:5 },
+  { hazard:'Hot components — brakes, exhaust, engine', category:'Burns & Scalds', persons:['Mechanics / Technicians','Learners / Students'], likelihood:3, severity:3 },
+  { hazard:'Moving vehicle — car in motion in paddock', category:'Vehicle Movement', persons:['Learners / Students','Marshals','Public / Spectators'], likelihood:2, severity:5 },
+  { hazard:'Manual handling — lifting heavy components', category:'Manual Handling', persons:['Mechanics / Technicians','Learners / Students'], likelihood:4, severity:3 },
+  { hazard:'Hazardous substances — fuel, oils, coolant', category:'COSHH', persons:['Mechanics / Technicians','Learners / Students'], likelihood:3, severity:3 },
+  { hazard:'Slips & trips — wet/oily floor', category:'Slips, Trips & Falls', persons:['All persons on site'], likelihood:4, severity:2 },
+  { hazard:'Noise — engine running, air tools', category:'Noise', persons:['Mechanics / Technicians','Learners / Students','Driver'], likelihood:5, severity:2 },
+  { hazard:'Electrical — battery, wiring, equipment', category:'Electrical', persons:['Mechanics / Technicians','Learners / Students'], likelihood:2, severity:4 },
+  { hazard:'Sharp edges — bodywork, tools, components', category:'Cuts & Lacerations', persons:['Mechanics / Technicians','Learners / Students'], likelihood:4, severity:2 },
+  { hazard:'Compressed air — tyre inflation, air tools', category:'Pressure Systems', persons:['Mechanics / Technicians','Learners / Students'], likelihood:2, severity:4 },
+  { hazard:'Working at height — on transporter', category:'Falls from Height', persons:['Mechanics / Technicians','Learners / Students'], likelihood:2, severity:4 },
+  { hazard:'Lone working — isolated from group', category:'Lone Working', persons:['Learners / Students','Mechanics / Technicians'], likelihood:2, severity:3 },
+  { hazard:'Fatigue — long event days', category:'Fatigue', persons:['Driver','Mechanics / Technicians','Learners / Students'], likelihood:4, severity:3 },
+  { hazard:'Adverse weather — heat, cold, wet', category:'Environmental', persons:['All persons on site'], likelihood:3, severity:2 },
+  { hazard:'Glass — broken screens/windows', category:'Cuts & Lacerations', persons:['Mechanics / Technicians','Learners / Students'], likelihood:2, severity:3 },
+  { hazard:'Jack failure — unsupported vehicle', category:'Trapped/Crush', persons:['Mechanics / Technicians','Learners / Students'], likelihood:2, severity:5 },
+  { hazard:'High-pressure fuel injection', category:'Injection Injury', persons:['Mechanics / Technicians'], likelihood:1, severity:5 },
+  { hazard:'Driver injury on track', category:'Track Incident', persons:['Driver','Marshals'], likelihood:2, severity:5 },
+];
+
+// ══════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════
+let hazards = [];
+let activeId = null;
+let hazardCounter = 0;
+let showingSum = false;
+
+function getHazard(id) { return hazards.find(h => h.id === id); }
+function getActive() { return getHazard(activeId); }
+
+function calcRisk(l, s) {
+  if (!l || !s) return { score: 0, label: '—', cls: 'na' };
+  const score = l * s;
+  if (score >= 15) return { score, label: 'CRITICAL', cls: 'critical' };
+  if (score >= 8)  return { score, label: 'HIGH',     cls: 'high' };
+  if (score >= 4)  return { score, label: 'MEDIUM',   cls: 'medium' };
+  return               { score, label: 'LOW',      cls: 'low' };
+}
+
+// ══════════════════════════════════════════════════
+//  ADD HAZARD
+// ══════════════════════════════════════════════════
+function addHazard(preset = null) {
+  hazardCounter++;
+  const id = 'hz_' + Date.now();
+  const h = preset ? {
+    id, num: hazardCounter,
+    hazard: preset.hazard, category: preset.category,
+    description: '', location: '',
+    persons: [...preset.persons],
+    likelihood: preset.likelihood, severity: preset.severity,
+    residualLikelihood: 1, residualSeverity: preset.severity > 1 ? preset.severity - 1 : 1,
+    controls: [{ id:'c1', text:'', type:'Administrative' }],
+    responsible: '', targetDate: '', status: 'Open', notes: '',
+  } : {
+    id, num: hazardCounter,
+    hazard: '', category: '',
+    description: '', location: '',
+    persons: [],
+    likelihood: 0, severity: 0,
+    residualLikelihood: 0, residualSeverity: 0,
+    controls: [{ id:'c1', text:'', type:'Administrative' }],
+    responsible: '', targetDate: '', status: 'Open', notes: '',
+  };
+  hazards.push(h);
+  activeId = id;
+  showingSum = false;
+  renderHazardList();
+  renderDetail();
+  updateCount();
+}
+
+function addPreset() {
+  // Show a quick picker
+  const existing = hazards.map(h => h.hazard);
+  const available = SUGGESTED_HAZARDS.filter(s => !existing.includes(s.hazard));
+  if (available.length === 0) { addHazard(); return; }
+
+  const modal = document.createElement('div');
+  modal.id = 'presetModal';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px;';
+  modal.innerHTML = `
+    <div style="background:var(--surface);border-radius:12px;max-width:600px;width:100%;max-height:80vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+      <div style="padding:18px 20px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-family:var(--fh);font-weight:700;font-size:16px;color:var(--ink);">Add from Common Hazards</div>
+        <button onclick="document.getElementById('presetModal').remove()" style="background:none;border:none;font-size:18px;cursor:pointer;color:var(--muted);">✕</button>
+      </div>
+      <div style="overflow-y:auto;padding:12px;">
+        ${available.map(s => `
+          <div onclick="addHazard(${JSON.stringify(s).replace(/"/g,'&quot;')});document.getElementById('presetModal').remove();"
+            style="padding:10px 14px;border:1px solid var(--rule);border-radius:7px;margin-bottom:6px;cursor:pointer;transition:all 0.12s;"
+            onmouseover="this.style.borderColor='var(--lime-mid)';this.style.background='var(--lime-bg)'"
+            onmouseout="this.style.borderColor='var(--rule)';this.style.background=''">
+            <div style="font-weight:600;font-size:13px;color:var(--text);">${s.hazard}</div>
+            <div style="font-family:var(--fm);font-size:10px;color:var(--muted);margin-top:2px;">${s.category} · Initial risk: ${calcRisk(s.likelihood,s.severity).label}</div>
+          </div>`).join('')}
+        <div onclick="addHazard();document.getElementById('presetModal').remove();"
+          style="padding:10px 14px;border:1.5px dashed var(--lime-mid);border-radius:7px;cursor:pointer;text-align:center;color:var(--lime);font-weight:600;font-size:13px;background:var(--lime-bg);">
+          + Add Custom Hazard
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e => { if(e.target === modal) modal.remove(); });
+}
+
+// Override add button to show picker
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.add-ha-btn').forEach(b => b.onclick = addPreset);
+});
+
+// ══════════════════════════════════════════════════
+//  RENDER HAZARD LIST
+// ══════════════════════════════════════════════════
+function renderHazardList() {
+  const el = document.getElementById('hazardList');
+  if (hazards.length === 0) {
+    el.innerHTML = `<div class="no-hazards"><div class="icon">⚠️</div><div>No hazards added yet.<br>Press <strong style="color:var(--lime)">+ ADD HAZARD</strong> to begin.</div></div>`;
+    return;
+  }
+  el.innerHTML = hazards.map(h => {
+    const initial = calcRisk(h.likelihood, h.severity);
+    const residual = calcRisk(h.residualLikelihood, h.residualSeverity);
+    const isActive = h.id === activeId && !showingSum;
+    return `<div class="ha-card risk-${initial.cls} ${isActive?'active':''}" onclick="activateHazard('${h.id}')">
+      <div class="ha-top">
+        <span class="ha-num">H${String(h.num).padStart(2,'0')}</span>
+        <button onclick="event.stopPropagation();deleteHazard('${h.id}')" style="background:none;border:none;cursor:pointer;color:var(--dim);font-size:12px;padding:0;" title="Delete">✕</button>
+      </div>
+      <div class="ha-hazard">${h.hazard || '<em style="color:var(--dim);font-style:italic;font-weight:400">Unnamed hazard</em>'}</div>
+      <div class="ha-meta">
+        <span class="risk-chip rc-${initial.cls}">Initial: ${initial.label}</span>
+        ${residual.cls !== 'na' ? `<span class="risk-chip rc-${residual.cls}">Residual: ${residual.label}</span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════
+//  ACTIVATE & RENDER DETAIL
+// ══════════════════════════════════════════════════
+function activateHazard(id) {
+  activeId = id;
+  showingSum = false;
+  renderHazardList();
+  renderDetail();
+}
+
+function renderDetail() {
+  const main = document.getElementById('mainContent');
+  const h = getActive();
+  if (!h) {
+    main.innerHTML = `<div class="empty-state"><div class="big-icon">🛡️</div><h2>NO HAZARDS YET</h2><p>Press <strong style="color:var(--lime)">+ Add Hazard</strong> to begin building your risk assessment.</p></div>`;
+    return;
+  }
+
+  const initial  = calcRisk(h.likelihood, h.severity);
+  const residual = calcRisk(h.residualLikelihood, h.residualSeverity);
+
+  const personsHTML = PERSONS_AT_RISK.map(p =>
+    `<div class="par-chip ${h.persons.includes(p)?'selected':''}" onclick="togglePerson('${h.id}','${p}')">${p}</div>`
+  ).join('');
+
+  const controlsHTML = h.controls.map((c,ci) => `
+    <div class="control-row" id="cr-${h.id}-${ci}">
+      <div class="ctrl-num">${ci+1}</div>
+      <input class="ctrl-input" type="text" value="${c.text}" placeholder="Describe control measure…" onchange="updateControl('${h.id}',${ci},'text',this.value)">
+      <div class="ctrl-type"><select onchange="updateControl('${h.id}',${ci},'type',this.value)">
+        ${CONTROL_TYPES.map(t=>`<option value="${t}" ${c.type===t?'selected':''}>${t}</option>`).join('')}
+      </select></div>
+      <button class="ctrl-del" onclick="deleteControl('${h.id}',${ci})">✕</button>
+    </div>`).join('');
+
+  main.innerHTML = `<div class="hd">
+    <div class="hd-header">
+      <div class="hdh-left">
+        <div class="hdh-kicker">Hazard H${String(h.num).padStart(2,'0')}</div>
+        <div class="hdh-title">${h.hazard || '<em>New Hazard</em>'}</div>
+      </div>
+      <div class="hdh-right">
+        <span class="risk-chip rc-${initial.cls}" style="padding:4px 10px;font-size:11px;">Initial: ${initial.score||'—'} — ${initial.label}</span>
+        <span class="risk-chip rc-${residual.cls}" style="padding:4px 10px;font-size:11px;">Residual: ${residual.score||'—'} — ${residual.label}</span>
+      </div>
+    </div>
+
+    <div class="hd-body">
+
+      <!-- 1. HAZARD IDENTIFICATION -->
+      <div class="sec">
+        <div class="sec-hdr"><div class="sec-num">1</div><div class="sec-title">Hazard Identification</div></div>
+        <div class="field-grid">
+          <div class="ff"><label>Hazard Description</label><input type="text" value="${h.hazard}" placeholder="What is the hazard?" onchange="updateHazard('${h.id}','hazard',this.value)"></div>
+          <div class="ff"><label>Hazard Category</label>
+            <select onchange="updateHazard('${h.id}','category',this.value)">
+              <option value="">Select category…</option>
+              ${['Fire & Explosion','Burns & Scalds','Vehicle Movement','Manual Handling','COSHH','Slips, Trips & Falls','Noise','Electrical','Cuts & Lacerations','Pressure Systems','Falls from Height','Lone Working','Fatigue','Environmental','Trapped/Crush','Track Incident','Injection Injury','Other'].map(c=>`<option value="${c}" ${h.category===c?'selected':''}>${c}</option>`).join('')}
+            </select>
+          </div>
+          <div class="ff full"><label>Further Description (how the harm could occur)</label><textarea onchange="updateHazard('${h.id}','description',this.value)" placeholder="Describe how this hazard could cause harm…">${h.description}</textarea></div>
+          <div class="ff"><label>Location / Area</label><input type="text" value="${h.location}" placeholder="e.g. Pit lane, workshop, transporter" onchange="updateHazard('${h.id}','location',this.value)"></div>
+        </div>
+      </div>
+
+      <!-- 2. PERSONS AT RISK -->
+      <div class="sec">
+        <div class="sec-hdr"><div class="sec-num">2</div><div class="sec-title">Persons at Risk</div></div>
+        <div class="par-grid">${personsHTML}</div>
+        <div class="ff" style="margin-top:10px;"><label>Other Persons at Risk</label><input type="text" value="${h.otherPersons||''}" placeholder="Any other persons not listed above…" onchange="updateHazard('${h.id}','otherPersons',this.value)"></div>
+      </div>
+
+      <!-- 3. INITIAL RISK RATING (before controls) -->
+      <div class="sec">
+        <div class="sec-hdr"><div class="sec-num">3</div><div class="sec-title">Initial Risk Rating <span style="font-size:11px;font-weight:400;color:var(--muted);letter-spacing:0">(before controls)</span></div></div>
+        <div class="risk-matrix-wrap">
+          <div class="rm-title">Risk Score = Likelihood × Severity &nbsp;·&nbsp; 1–4 Low · 4–7 Medium · 8–14 High · 15–25 Critical</div>
+          <div class="rm-grid">
+            <div class="rm-item"><label>Likelihood (1–5)</label>
+              <select id="lh-${h.id}" onchange="updateHazard('${h.id}','likelihood',parseInt(this.value));refreshRiskDisplay('${h.id}')">
+                <option value="0">Select…</option>
+                ${[1,2,3,4,5].map(n=>`<option value="${n}" ${h.likelihood===n?'selected':''}>${n} — ${LIKELIHOOD_LABELS[n]}</option>`).join('')}
+              </select>
+            </div>
+            <div class="rm-item"><label>Severity (1–5)</label>
+              <select id="sv-${h.id}" onchange="updateHazard('${h.id}','severity',parseInt(this.value));refreshRiskDisplay('${h.id}')">
+                <option value="0">Select…</option>
+                ${[1,2,3,4,5].map(n=>`<option value="${n}" ${h.severity===n?'selected':''}>${n} — ${SEVERITY_LABELS[n]}</option>`).join('')}
+              </select>
+            </div>
+            <div class="rm-item" style="align-self:flex-end;">
+              <div class="risk-score-display rsd-${initial.cls}" id="rsd-initial-${h.id}">
+                <div>
+                  <div class="rsd-label">Initial Risk</div>
+                  <div style="display:flex;align-items:baseline;gap:8px;margin-top:4px;">
+                    <div class="rsd-score">${initial.score || '—'}</div>
+                    <div class="rsd-text">${initial.label}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. CONTROL MEASURES -->
+      <div class="sec">
+        <div class="sec-hdr"><div class="sec-num">4</div><div class="sec-title">Control Measures</div></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">List all measures in place or to be implemented to reduce the risk. Specify the type of control for each.</p>
+        <div class="controls-list" id="controls-${h.id}">${controlsHTML}</div>
+        <div class="add-control-btn" onclick="addControl('${h.id}')">+ ADD CONTROL MEASURE</div>
+      </div>
+
+      <!-- 5. RESIDUAL RISK (after controls) -->
+      <div class="sec">
+        <div class="sec-hdr"><div class="sec-num">5</div><div class="sec-title">Residual Risk Rating <span style="font-size:11px;font-weight:400;color:var(--muted);letter-spacing:0">(after controls)</span></div></div>
+        <div class="residual-block">
+          <div class="rm-title" style="margin-bottom:12px;">With all control measures in place, re-rate the risk</div>
+          <div class="rm-grid">
+            <div class="rm-item"><label>Residual Likelihood (1–5)</label>
+              <select id="rl-${h.id}" onchange="updateHazard('${h.id}','residualLikelihood',parseInt(this.value));refreshResidualDisplay('${h.id}')">
+                <option value="0">Select…</option>
+                ${[1,2,3,4,5].map(n=>`<option value="${n}" ${h.residualLikelihood===n?'selected':''}>${n} — ${LIKELIHOOD_LABELS[n]}</option>`).join('')}
+              </select>
+            </div>
+            <div class="rm-item"><label>Residual Severity (1–5)</label>
+              <select id="rs-${h.id}" onchange="updateHazard('${h.id}','residualSeverity',parseInt(this.value));refreshResidualDisplay('${h.id}')">
+                <option value="0">Select…</option>
+                ${[1,2,3,4,5].map(n=>`<option value="${n}" ${h.residualSeverity===n?'selected':''}>${n} — ${SEVERITY_LABELS[n]}</option>`).join('')}
+              </select>
+            </div>
+            <div class="rm-item" style="align-self:flex-end;">
+              <div class="risk-score-display rsd-${residual.cls}" id="rsd-residual-${h.id}">
+                <div>
+                  <div class="rsd-label">Residual Risk</div>
+                  <div style="display:flex;align-items:baseline;gap:8px;margin-top:4px;">
+                    <div class="rsd-score">${residual.score || '—'}</div>
+                    <div class="rsd-text">${residual.label}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. ACTION & RESPONSIBILITY -->
+      <div class="sec">
+        <div class="sec-hdr"><div class="sec-num">6</div><div class="sec-title">Action & Responsibility</div></div>
+        <div class="field-grid cols3">
+          <div class="ff"><label>Responsible Person</label><input type="text" value="${h.responsible}" placeholder="Name / Role" onchange="updateHazard('${h.id}','responsible',this.value)"></div>
+          <div class="ff"><label>Target Completion Date</label><input type="date" value="${h.targetDate}" onchange="updateHazard('${h.id}','targetDate',this.value)"></div>
+          <div class="ff"><label>Status</label>
+            <select onchange="updateHazard('${h.id}','status',this.value)">
+              ${['Open','In Progress','Controlled','Closed','Monitoring'].map(s=>`<option value="${s}" ${h.status===s?'selected':''}>${s}</option>`).join('')}
+            </select>
+          </div>
+          <div class="ff full"><label>Additional Notes</label><textarea onchange="updateHazard('${h.id}','notes',this.value)" placeholder="Any further notes, references, or actions required…">${h.notes}</textarea></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="action-bar">
+      <button class="tbtn primary" onclick="addPreset()">+ Add Another Hazard</button>
+      <button class="tbtn ghost" onclick="showSummary()">📋 View Full Summary</button>
+      <button class="tbtn ghost" style="color:var(--red-mid);border-color:var(--red-mid);" onclick="deleteHazard('${h.id}')">✕ Delete This Hazard</button>
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════════════
+//  SUMMARY VIEW
+// ══════════════════════════════════════════════════
+function showSummary() {
+  showingSum = true;
+  activeId = null;
+  renderHazardList();
+
+  const counts = { low:0, medium:0, high:0, critical:0 };
+  hazards.forEach(h => {
+    const r = calcRisk(h.likelihood, h.severity);
+    if (counts[r.cls] !== undefined) counts[r.cls]++;
+  });
+
+  const main = document.getElementById('mainContent');
+  main.innerHTML = `<div class="summary-panel">
+    <div style="font-family:var(--fh);font-weight:800;font-size:26px;color:var(--ink);margin-bottom:4px;">Risk Assessment Summary</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:20px;">${hazards.length} hazard${hazards.length!==1?'s':''} identified across this assessment</div>
+
+    <div class="summary-stats">
+      <div class="stat-card"><div class="sv sv-low">${counts.low}</div><div class="sl">Low Risk</div></div>
+      <div class="stat-card"><div class="sv sv-med">${counts.medium}</div><div class="sl">Medium Risk</div></div>
+      <div class="stat-card"><div class="sv sv-high">${counts.high}</div><div class="sl">High Risk</div></div>
+      <div class="stat-card"><div class="sv sv-crit">${counts.critical}</div><div class="sl">Critical Risk</div></div>
+    </div>
+
+    <div class="ra-table-wrap">
+      <table class="ra-table">
+        <thead><tr>
+          <th>#</th><th>Hazard</th><th>Category</th><th>Persons at Risk</th>
+          <th>Initial Risk</th><th>Controls</th><th>Residual Risk</th><th>Status</th>
+        </tr></thead>
+        <tbody>
+          ${hazards.map(h => {
+            const ir = calcRisk(h.likelihood, h.severity);
+            const rr = calcRisk(h.residualLikelihood, h.residualSeverity);
+            const colorMap = { low:'#2F9E44', medium:AMBER='#E67700', high:'#C92A2A', critical:'#862E9C', na:'#868E96' };
+            return `<tr>
+              <td style="font-family:var(--fm);font-size:11px;color:var(--muted);">H${String(h.num).padStart(2,'0')}</td>
+              <td style="font-weight:600;">${h.hazard||'—'}</td>
+              <td style="font-family:var(--fm);font-size:11px;">${h.category||'—'}</td>
+              <td style="font-size:11px;">${h.persons.join(', ')||'—'}</td>
+              <td><span style="background:${colorMap[ir.cls]}20;color:${colorMap[ir.cls]};padding:2px 8px;border-radius:10px;font-family:var(--fm);font-size:10px;font-weight:600;">${ir.score||'—'} ${ir.label}</span></td>
+              <td style="font-size:11px;">${h.controls.filter(c=>c.text).length} measure${h.controls.filter(c=>c.text).length!==1?'s':''}</td>
+              <td><span style="background:${colorMap[rr.cls]}20;color:${colorMap[rr.cls]};padding:2px 8px;border-radius:10px;font-family:var(--fm);font-size:10px;font-weight:600;">${rr.score||'—'} ${rr.label}</span></td>
+              <td style="font-family:var(--fm);font-size:10px;">${h.status}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:16px;margin-bottom:20px;">
+      <div style="font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:12px;text-transform:uppercase;">Sign-Off</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+        <div class="ff"><label>Assessor Name</label><input type="text" value="${document.getElementById('f-assessor').value}" onchange="document.getElementById('f-assessor').value=this.value" placeholder="Name"></div>
+        <div class="ff"><label>Assessor Signature</label><input type="text" placeholder="Type full name as signature"></div>
+        <div class="ff"><label>Date Signed</label><input type="date"></div>
+        <div class="ff"><label>Approved By</label><input type="text" value="${document.getElementById('f-approved').value}" onchange="document.getElementById('f-approved').value=this.value" placeholder="Name / Role"></div>
+        <div class="ff"><label>Approver Signature</label><input type="text" placeholder="Type full name as signature"></div>
+        <div class="ff"><label>Date Approved</label><input type="date"></div>
+      </div>
+    </div>
+
+    <button class="tbtn primary" style="font-size:13px;padding:10px 24px;" onclick="generatePDF()">⬇ Download Full Risk Assessment PDF</button>
+  </div>`;
+}
+
+// ══════════════════════════════════════════════════
+//  UPDATE HELPERS
+// ══════════════════════════════════════════════════
+function updateHazard(id, key, val) {
+  const h = getHazard(id); if(!h) return;
+  h[key] = val;
+  if (key === 'hazard') renderHazardList();
+}
+
+function refreshRiskDisplay(id) {
+  const h = getHazard(id); if(!h) return;
+  const r = calcRisk(h.likelihood, h.severity);
+  const el = document.getElementById(`rsd-initial-${id}`);
+  if (el) {
+    el.className = `risk-score-display rsd-${r.cls}`;
+    el.innerHTML = `<div><div class="rsd-label">Initial Risk</div><div style="display:flex;align-items:baseline;gap:8px;margin-top:4px;"><div class="rsd-score">${r.score||'—'}</div><div class="rsd-text">${r.label}</div></div></div>`;
+  }
+  renderHazardList();
+}
+
+function refreshResidualDisplay(id) {
+  const h = getHazard(id); if(!h) return;
+  const r = calcRisk(h.residualLikelihood, h.residualSeverity);
+  const el = document.getElementById(`rsd-residual-${id}`);
+  if (el) {
+    el.className = `risk-score-display rsd-${r.cls}`;
+    el.innerHTML = `<div><div class="rsd-label">Residual Risk</div><div style="display:flex;align-items:baseline;gap:8px;margin-top:4px;"><div class="rsd-score">${r.score||'—'}</div><div class="rsd-text">${r.label}</div></div></div>`;
+  }
+  renderHazardList();
+}
+
+function togglePerson(id, person) {
+  const h = getHazard(id); if(!h) return;
+  const idx = h.persons.indexOf(person);
+  if (idx >= 0) h.persons.splice(idx, 1);
+  else h.persons.push(person);
+  const chip = [...document.querySelectorAll('.par-chip')].find(c => c.textContent.replace('✓ ','') === person);
+  if (chip) chip.classList.toggle('selected', h.persons.includes(person));
+  if (chip && h.persons.includes(person)) chip.textContent = '✓ ' + person;
+  else if (chip) chip.textContent = person;
+}
+
+function addControl(id) {
+  const h = getHazard(id); if(!h) return;
+  const ci = h.controls.length;
+  h.controls.push({ id:'c'+(ci+1), text:'', type:'Administrative' });
+  const container = document.getElementById(`controls-${id}`);
+  if (container) {
+    const div = document.createElement('div');
+    div.className = 'control-row';
+    div.id = `cr-${id}-${ci}`;
+    div.innerHTML = `
+      <div class="ctrl-num">${ci+1}</div>
+      <input class="ctrl-input" type="text" value="" placeholder="Describe control measure…" onchange="updateControl('${id}',${ci},'text',this.value)">
+      <div class="ctrl-type"><select onchange="updateControl('${id}',${ci},'type',this.value)">
+        ${CONTROL_TYPES.map(t=>`<option value="${t}">${t}</option>`).join('')}
+      </select></div>
+      <button class="ctrl-del" onclick="deleteControl('${id}',${ci})">✕</button>`;
+    container.appendChild(div);
+  }
+}
+
+function updateControl(id, ci, key, val) {
+  const h = getHazard(id); if(!h) return;
+  if (h.controls[ci]) h.controls[ci][key] = val;
+}
+
+function deleteControl(id, ci) {
+  const h = getHazard(id); if(!h) return;
+  h.controls.splice(ci, 1);
+  renderDetail();
+}
+
+function deleteHazard(id) {
+  if (!confirm('Delete this hazard? This cannot be undone.')) return;
+  hazards = hazards.filter(h => h.id !== id);
+  if (activeId === id) activeId = hazards.length ? hazards[hazards.length-1].id : null;
+  renderHazardList();
+  renderDetail();
+  updateCount();
+}
+
+function updateCount() {
+  document.getElementById('raCount').textContent = hazards.length + (hazards.length === 1 ? ' Hazard' : ' Hazards');
+}
+
+// ══════════════════════════════════════════════════
+//  PDF GENERATION
+// ══════════════════════════════════════════════════
+function generatePDF() {
+  if (hazards.length === 0) { alert('Please add at least one hazard before generating the PDF.'); return; }
+  const btn = document.getElementById('pdfBtn');
+  btn.textContent = '⏳ Generating…'; btn.disabled = true;
+
+  setTimeout(() => {
+    try {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const PW=297, PH=210, ML=12, MR=12, CW=PW-ML-MR;
+      let y=14, pg=1;
+
+      const ra = {
+        title: document.getElementById('f-title').value,
+        venue: document.getElementById('f-venue').value,
+        activity: document.getElementById('f-activity').value,
+        date: document.getElementById('f-date').value,
+        review: document.getElementById('f-review').value,
+        assessor: document.getElementById('f-assessor').value,
+        approved: document.getElementById('f-approved').value,
+        dept: document.getElementById('f-dept').value,
+      };
+
+      // Palette
+      const LIME=[92,148,13], LIME_L=[130,201,30], LIME_BG=[244,252,227];
+      const INK=[13,17,23], DARK=[33,37,41], MID=[108,117,125], DIM=[173,181,189];
+      const RULE=[222,226,230], WHITE=[255,255,255], BG=[248,249,250];
+      const RED=[201,42,42], RED_BG=[255,245,245];
+      const AMBER=[230,119,0], AMBER_BG=[255,249,219];
+      const GREEN=[47,158,68], GREEN_BG=[244,252,227];
+      const PURPLE=[134,46,156], PURPLE_BG=[243,217,250];
+
+      const riskColors = {
+        low:    { text: GREEN,  bg: GREEN_BG },
+        medium: { text: AMBER,  bg: AMBER_BG },
+        high:   { text: RED,    bg: RED_BG },
+        critical:{ text: PURPLE, bg: PURPLE_BG },
+        na:     { text: DIM,    bg: BG },
+      };
+
+      function hdr() {
+        doc.setFillColor(...INK); doc.rect(0, 0, PW, 10, 'F');
+        doc.setFillColor(...LIME_L); doc.rect(0, 0, PW, 2, 'F');
+        doc.setFont('helvetica','bold'); doc.setFontSize(7); doc.setTextColor(...DIM);
+        doc.text(`RISK ASSESSMENT  |  ${ra.title||'—'}  |  ${ra.venue||'—'}  |  ${ra.date||'—'}`, ML, 7);
+        doc.setTextColor(...LIME_L); doc.text(`Page ${pg}`, PW-MR, 7, {align:'right'});
+        y = 15;
+      }
+      function ftr() {
+        doc.setFillColor(...INK); doc.rect(0, PH-8, PW, 8, 'F');
+        doc.setFont('helvetica','normal'); doc.setFontSize(6.5); doc.setTextColor(...MID);
+        doc.text('Level 3 Motorsport — Risk Assessment', ML, PH-3);
+        doc.text('Produced with Motorsport Risk Assessment Builder', PW-MR, PH-3, {align:'right'});
+      }
+      function np(n=15) { if(y+n>PH-12){ftr();doc.addPage();pg++;hdr();} }
+
+      // ── COVER ──
+      doc.setFillColor(...INK); doc.rect(0,0,PW,PH,'F');
+      doc.setFillColor(...LIME_L); doc.rect(0,0,PW,3,'F');
+      doc.setFillColor(20,27,38); doc.rect(0,3,PW,PH-3,'F');
+
+      doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(...LIME_L);
+      doc.text('LEVEL 3 MOTORSPORT', ML+6, 30);
+      doc.setFontSize(42); doc.setTextColor(255,255,255);
+      doc.text('RISK ASSESSMENT', ML+6, 58);
+      doc.setTextColor(...LIME_L); doc.setFontSize(16);
+      doc.text(ra.title || 'Untitled Assessment', ML+6, 72);
+
+      // Details box
+      doc.setFillColor(28, 36, 50); doc.rect(ML+4, 84, 130, 82, 'F');
+      doc.setDrawColor(...LIME); doc.setLineWidth(0.4); doc.rect(ML+4, 84, 130, 82, 'S'); doc.setLineWidth(0.1);
+      doc.setFillColor(...LIME_L); doc.rect(ML+4, 84, 130, 8, 'F');
+      doc.setFont('helvetica','bold'); doc.setFontSize(7.5); doc.setTextColor(...INK);
+      doc.text('ASSESSMENT DETAILS', ML+8, 89.5);
+      const detFields = [['Activity',ra.activity],['Venue / Location',ra.venue],['Assessment Date',ra.date],['Review Date',ra.review],['Assessor',ra.assessor],['Approved By',ra.approved],['Department',ra.dept]];
+      detFields.forEach(([l,v],i) => {
+        const fy = 97+i*9.5;
+        doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(150,165,180); doc.text(l, ML+8, fy);
+        doc.setFont('helvetica','bold'); doc.setTextColor(220,230,245); doc.text(v||'—', ML+8, fy+4);
+      });
+
+      // Risk matrix legend
+      const lgx = PW-MR-100; const lgy = 40;
+      doc.setFillColor(28,36,50); doc.rect(lgx, lgy, 96, 100, 'F');
+      doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(...LIME_L);
+      doc.text('RISK RATING MATRIX', lgx+4, lgy+8);
+      const legend = [['LOW','1–3','Acceptable — monitor'],['MEDIUM','4–7','Action if practicable'],['HIGH','8–14','Action required urgently'],['CRITICAL','15–25','Stop activity immediately']];
+      const legColors = [GREEN_BG, AMBER_BG, RED_BG, PURPLE_BG];
+      const legText = [GREEN, AMBER, RED, PURPLE];
+      legend.forEach(([lbl, range, desc], i) => {
+        const ly = lgy+16+i*20;
+        doc.setFillColor(...legColors[i]); doc.rect(lgx+4, ly, 88, 14, 'F');
+        doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(...legText[i]);
+        doc.text(lbl, lgx+8, ly+6);
+        doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(...DARK);
+        doc.text(range, lgx+8, ly+10.5);
+        doc.setFontSize(7); doc.setTextColor(...MID);
+        doc.text(desc, lgx+28, ly+6);
+      });
+
+      // stats
+      const counts = {low:0,medium:0,high:0,critical:0};
+      hazards.forEach(h => { const r = calcRisk(h.likelihood,h.severity); if(counts[r.cls]!==undefined) counts[r.cls]++; });
+      const statX = lgx; const statY = lgy+108;
+      doc.setFillColor(28,36,50); doc.rect(statX, statY, 96, 24, 'F');
+      [[counts.low,'LOW',GREEN],[counts.medium,'MED',AMBER],[counts.high,'HIGH',RED],[counts.critical,'CRIT',PURPLE]].forEach(([n,l,c],i) => {
+        const sx = statX+4+i*24;
+        doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.setTextColor(...c);
+        doc.text(String(n), sx+6, statY+12, {align:'center'});
+        doc.setFontSize(6.5); doc.setTextColor(...MID); doc.text(l, sx+6, statY+19, {align:'center'});
+      });
+
+      ftr();
+
+      // ── MAIN RA TABLE ──
+      doc.addPage(); pg++; hdr();
+
+      // Title
+      np(10);
+      doc.setFillColor(...LIME_L); doc.rect(ML, y, CW, 10, 'F');
+      doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...INK);
+      doc.text('HAZARD REGISTER & RISK ASSESSMENT', ML+4, y+7);
+      y += 13;
+
+      // Table
+      const tableBody = hazards.map(h => {
+        const ir = calcRisk(h.likelihood, h.severity);
+        const rr = calcRisk(h.residualLikelihood, h.residualSeverity);
+        return [
+          `H${String(h.num).padStart(2,'0')}`,
+          `${h.hazard||'—'}\n${h.category?'['+h.category+']':''}`,
+          h.persons.join('\n') || '—',
+          `L:${h.likelihood||'?'} × S:${h.severity||'?'}\n= ${ir.score||'?'} (${ir.label})`,
+          h.controls.filter(c=>c.text).map((c,i)=>`${i+1}. [${c.type}] ${c.text}`).join('\n') || '—',
+          `L:${h.residualLikelihood||'?'} × S:${h.residualSeverity||'?'}\n= ${rr.score||'?'} (${rr.label})`,
+          `${h.responsible||'—'}\n${h.targetDate||''}\n${h.status}`,
+        ];
+      });
+
+      doc.autoTable({
+        startY: y,
+        head: [['Ref','Hazard / Category','Persons at Risk','Initial Risk\n(L × S)','Control Measures','Residual Risk\n(L × S)','Responsible /\nDate / Status']],
+        body: tableBody,
+        margin: { left: ML, right: MR },
+        tableWidth: CW,
+        styles: { fontSize: 7.5, cellPadding: 3, textColor: DARK, lineColor: RULE, lineWidth: 0.1, valign:'top', overflow:'linebreak' },
+        headStyles: { fillColor: INK, textColor: WHITE, fontStyle: 'bold', fontSize: 7, halign:'left' },
+        columnStyles: {
+          0: { cellWidth: 12, fontStyle:'bold' },
+          1: { cellWidth: 38 },
+          2: { cellWidth: 32 },
+          3: { cellWidth: 26 },
+          4: { cellWidth: 80 },
+          5: { cellWidth: 26 },
+          6: { cellWidth: 30 },
+        },
+        alternateRowStyles: { fillColor: BG },
+        didDrawCell: (data) => {
+          if (data.section === 'body' && (data.column.index === 3 || data.column.index === 5)) {
+            const h = hazards[data.row.index];
+            if (!h) return;
+            const r = data.column.index === 3 ? calcRisk(h.likelihood, h.severity) : calcRisk(h.residualLikelihood, h.residualSeverity);
+            if (r.cls !== 'na') {
+              const rc = riskColors[r.cls];
+              doc.setFillColor(...rc.bg);
+              doc.rect(data.cell.x+1, data.cell.y+1, data.cell.width-2, data.cell.height-2, 'F');
+              doc.setFont('helvetica','bold'); doc.setFontSize(7.5); doc.setTextColor(...rc.text);
+              doc.text(`${r.score} — ${r.label}`, data.cell.x+data.cell.width/2, data.cell.y+data.cell.height/2+1, {align:'center'});
+            }
+          }
+        }
+      });
+      y = doc.lastAutoTable.finalY + 8;
+
+      // Sign-off
+      np(36);
+      doc.setFillColor(...BG); doc.rect(ML, y, CW, 30, 'F');
+      doc.setDrawColor(...RULE); doc.rect(ML, y, CW, 30, 'S');
+      doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(...LIME);
+      doc.text('SIGN-OFF', ML+4, y+7);
+      const soW = (CW-20) / 4;
+      [['Assessor Name',ra.assessor],['Assessor Signature',''],['Date Signed',ra.date],['Approved By',ra.approved]].forEach(([l,v],i) => {
+        const sx = ML+4+i*(soW+2);
+        doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(...MID); doc.text(l, sx, y+14);
+        doc.setFont('helvetica','bold'); doc.setTextColor(...DARK); doc.text(v||'—', sx, y+20);
+        doc.setDrawColor(...RULE); doc.line(sx, y+25, sx+soW-2, y+25);
+      });
+      y += 34;
+
+      ftr();
+
+      const title = ra.title ? ra.title.replace(/[^a-z0-9]/gi,'_').slice(0,30) : 'RiskAssessment';
+      const date = ra.date || new Date().toISOString().slice(0,10);
+      doc.save(`Risk_Assessment_${title}_${date}.pdf`);
+
+    } catch(err) { alert('PDF error: '+err.message); console.error(err); }
+    btn.textContent = '⬇ Download PDF'; btn.disabled = false;
+  }, 60);
+}
+</script>
+</body>
+</html>

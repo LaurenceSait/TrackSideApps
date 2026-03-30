@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Driver Coaching Session Log — Level 3 Motorsport</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Bebas+Neue&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --bg:#0A0C12;--s1:#0F1218;--s2:#141820;--s3:#1A1F2E;--s4:#1F2638;
+  --border:#222A3A;--border2:#2A3550;--muted:#3A4A68;--dim:#5A6E90;
+  --text:#C8D5F0;--text2:#8898C0;--ink:#060810;
+  --violet:#7C3AED;--violet2:#6D28D9;--violet-dim:rgba(124,58,237,0.1);--violet-glow:rgba(124,58,237,0.18);
+  --violet-border:rgba(124,58,237,0.3);
+  --pink:#EC4899;--pink-dim:rgba(236,72,153,0.08);
+  --green:#10B981;--green-dim:rgba(16,185,129,0.1);
+  --amber:#F59E0B;--amber-dim:rgba(245,158,11,0.1);
+  --red:#EF4444;--red-dim:rgba(239,68,68,0.1);
+  --blue:#60A5FA;
+  --fh:'Outfit',sans-serif;--fm:'JetBrains Mono',monospace;--fd:'Bebas Neue',cursive;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--fh);min-height:100vh;overflow-x:hidden;}
+
+/* TOPBAR */
+.topbar{height:52px;background:var(--s1);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;z-index:300;}
+.tb-left{display:flex;align-items:center;gap:12px;}
+.tb-brand{font-family:var(--fd);font-size:22px;letter-spacing:3px;color:var(--text);}
+.tb-brand em{color:#A78BFA;font-style:normal;}
+.tb-sep{width:1px;height:18px;background:var(--border2);}
+.tb-sub{font-family:var(--fm);font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;}
+.tb-right{display:flex;align-items:center;gap:8px;}
+.tbtn{background:var(--s3);border:1px solid var(--border2);color:var(--text2);padding:7px 13px;border-radius:4px;font-family:var(--fm);font-size:10px;cursor:pointer;letter-spacing:1px;transition:all 0.12s;display:flex;align-items:center;gap:5px;}
+.tbtn:hover{background:var(--s4);border-color:var(--dim);color:var(--text);}
+.tbtn.violet{background:var(--violet2);border-color:var(--violet);color:#fff;font-weight:700;}
+.tbtn.violet:hover{background:var(--violet);}
+
+/* HEADER */
+.header{background:var(--s1);border-bottom:1px solid var(--border);padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;position:relative;overflow:hidden;}
+.header::after{content:'COACHING';position:absolute;right:-10px;top:-10px;font-family:var(--fd);font-size:110px;color:rgba(124,58,237,0.025);pointer-events:none;}
+.h-title{font-family:var(--fd);font-size:clamp(22px,2.5vw,32px);letter-spacing:3px;color:var(--text);line-height:1;}
+.h-title em{color:#A78BFA;font-style:normal;}
+.h-fields{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;}
+.hf{display:flex;flex-direction:column;gap:3px;}
+.hf label{font-family:var(--fm);font-size:9px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;}
+.hf input,.hf select{background:var(--s3);border:1px solid var(--border2);border-radius:3px;padding:6px 9px;color:var(--text);font-family:var(--fh);font-size:12px;outline:none;transition:border-color 0.12s;min-width:120px;}
+.hf input:focus,.hf select:focus{border-color:#A78BFA;}
+.hf select option{background:var(--s2);}
+
+/* DRIVER PROFILE STRIP */
+.driver-strip{background:linear-gradient(135deg,var(--s2) 0%,rgba(124,58,237,0.08) 100%);border-bottom:1px solid var(--border);padding:12px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.driver-avatar{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--violet2),var(--pink));display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-size:20px;color:#fff;flex-shrink:0;border:2px solid var(--violet-border);}
+.driver-info{flex:1;}
+.di-name{font-family:var(--fd);font-size:22px;letter-spacing:2px;color:#fff;line-height:1;}
+.di-meta{font-family:var(--fm);font-size:10px;color:var(--dim);margin-top:2px;}
+.driver-stats{display:flex;gap:12px;flex-wrap:wrap;}
+.ds-item{text-align:center;}
+.ds-val{font-family:var(--fd);font-size:22px;color:#A78BFA;line-height:1;}
+.ds-lbl{font-family:var(--fm);font-size:8px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;}
+
+/* RADAR CHART */
+.radar-wrap{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:14px;display:flex;flex-direction:column;align-items:center;}
+.radar-title{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:#A78BFA;text-transform:uppercase;margin-bottom:10px;}
+.radar-svg{width:220px;height:220px;}
+
+/* LAYOUT */
+.app{display:flex;min-height:calc(100vh - 52px);}
+
+/* SIDEBAR */
+.sidebar{width:240px;flex-shrink:0;background:var(--s1);border-right:1px solid var(--border);position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto;display:flex;flex-direction:column;}
+.sb-hdr{padding:12px 12px 8px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.sb-hdr-title{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:#A78BFA;text-transform:uppercase;margin-bottom:6px;}
+.add-ses-btn{width:100%;padding:8px;background:var(--violet-dim);border:1.5px dashed var(--violet-border);border-radius:4px;color:#A78BFA;font-family:var(--fm);font-size:10px;cursor:pointer;letter-spacing:1px;transition:all 0.15s;font-weight:600;}
+.add-ses-btn:hover{background:var(--violet-glow);border-color:var(--violet);}
+.ses-list{flex:1;overflow-y:auto;padding:6px;}
+.si{padding:10px 11px;border-radius:5px;cursor:pointer;margin-bottom:3px;border:1px solid transparent;transition:all 0.12s;position:relative;}
+.si:hover{background:var(--s3);}
+.si.active{background:var(--violet-dim);border-color:var(--violet-border);}
+.si-num{font-family:var(--fm);font-size:8px;color:var(--muted);margin-bottom:2px;}
+.si-label{font-family:var(--fd);font-size:16px;letter-spacing:1px;color:var(--text2);}
+.si.active .si-label{color:#A78BFA;}
+.si-meta{font-family:var(--fm);font-size:9px;color:var(--muted);margin-top:2px;}
+.si-del{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:transparent;cursor:pointer;font-size:11px;}
+.si:hover .si-del{color:var(--muted);}
+.si-del:hover{color:var(--red)!important;}
+.progress-ring-wrap{padding:10px 12px 12px;border-top:1px solid var(--border);}
+.pr-title{font-family:var(--fm);font-size:8px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:8px;}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;}
+
+/* EMPTY */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:450px;gap:12px;color:var(--muted);}
+.empty-state .icon{font-size:50px;opacity:0.2;}
+
+/* SESSION EDITOR */
+.ses-editor{padding:0 0 60px;animation:fu 0.16s ease;}
+@keyframes fu{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+.se-hdr{background:var(--s1);border-bottom:1px solid var(--border);padding:14px 20px;position:sticky;top:0;z-index:10;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.seh-left .kicker{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:#A78BFA;margin-bottom:3px;}
+.seh-left .title{font-family:var(--fd);font-size:24px;letter-spacing:2px;color:var(--text);}
+.seh-right{display:flex;gap:8px;flex-wrap:wrap;}
+
+/* GRID LAYOUT */
+.two-col{display:grid;grid-template-columns:1fr 320px;gap:14px;padding:16px 20px 0;}
+.one-col{padding:0 20px;margin-top:12px;}
+
+/* CARDS */
+.card{background:var(--s2);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:12px;}
+.card-hdr{background:var(--s3);padding:9px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:7px;}
+.ch-icon{font-size:13px;}
+.ch-title{font-family:var(--fm);font-size:9px;letter-spacing:1.5px;color:#A78BFA;text-transform:uppercase;font-weight:600;}
+.ch-sub{margin-left:auto;font-family:var(--fm);font-size:9px;color:var(--muted);}
+.card-body{padding:12px 14px;}
+
+/* FIELDS */
+.fg{display:grid;gap:8px;margin-bottom:8px;}
+.fg.c2{grid-template-columns:1fr 1fr;}
+.fg.c3{grid-template-columns:1fr 1fr 1fr;}
+.fg:last-child{margin-bottom:0;}
+.ff{display:flex;flex-direction:column;gap:3px;}
+.ff label{font-family:var(--fm);font-size:8px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;}
+.ff input,.ff select,.ff textarea{background:var(--s3);border:1px solid var(--border2);border-radius:3px;padding:6px 8px;color:var(--text);font-family:var(--fh);font-size:12px;outline:none;width:100%;transition:border-color 0.12s;}
+.ff input:focus,.ff select:focus,.ff textarea:focus{border-color:#A78BFA;}
+.ff select option{background:var(--s2);}
+.ff textarea{resize:vertical;min-height:70px;line-height:1.55;font-size:12px;}
+.ff.full{grid-column:1/-1;}
+
+/* SKILL RATINGS */
+.skill-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);}
+.skill-item:last-child{border-bottom:none;}
+.skill-name{font-size:12px;color:var(--text2);flex:1;}
+.skill-bars{display:flex;gap:3px;}
+.sb-dot{width:22px;height:22px;border-radius:3px;border:1px solid var(--border2);background:var(--s3);cursor:pointer;transition:all 0.1s;display:flex;align-items:center;justify-content:center;font-family:var(--fm);font-size:8px;color:var(--muted);}
+.sb-dot:hover{border-color:var(--dim);}
+.sb-dot.a1,.sb-dot.a2{background:rgba(239,68,68,0.2);border-color:var(--red);color:var(--red);}
+.sb-dot.a3,.sb-dot.a4{background:rgba(245,158,11,0.2);border-color:var(--amber);color:var(--amber);}
+.sb-dot.a5,.sb-dot.a6{background:rgba(96,165,250,0.15);border-color:var(--blue);color:var(--blue);}
+.sb-dot.a7,.sb-dot.a8{background:rgba(124,58,237,0.2);border-color:var(--violet);color:#A78BFA;}
+.sb-dot.a9,.sb-dot.a10{background:rgba(16,185,129,0.2);border-color:var(--green);color:var(--green);}
+.skill-trend{font-family:var(--fm);font-size:10px;width:24px;text-align:center;}
+.trend-up{color:var(--green);}
+.trend-dn{color:var(--red);}
+.trend-eq{color:var(--muted);}
+
+/* FOCUS AREAS */
+.focus-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.focus-item{display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:4px;background:var(--s3);border:1px solid var(--border2);cursor:pointer;transition:all 0.12s;}
+.focus-item:hover{border-color:var(--dim);}
+.focus-item.active{background:var(--violet-dim);border-color:var(--violet-border);}
+.fi-dot{width:8px;height:8px;border-radius:2px;background:var(--border2);flex-shrink:0;transition:background 0.12s;}
+.focus-item.active .fi-dot{background:var(--violet);}
+.fi-label{font-size:12px;color:var(--text2);}
+.focus-item.active .fi-label{color:#A78BFA;}
+
+/* TARGETS TABLE */
+.targets-list{display:flex;flex-direction:column;gap:5px;}
+.target-row{display:flex;align-items:center;gap:7px;}
+.tr-input{flex:1;background:var(--s3);border:1px solid var(--border2);border-radius:3px;padding:6px 8px;color:var(--text);font-family:var(--fh);font-size:12px;outline:none;}
+.tr-input:focus{border-color:#A78BFA;}
+.tr-priority{background:var(--s3);border:1px solid var(--border2);border-radius:3px;padding:6px 7px;color:var(--text2);font-family:var(--fm);font-size:10px;outline:none;cursor:pointer;width:90px;}
+.tr-priority option{background:var(--s2);}
+.tr-del{background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:11px;padding:4px;}
+.tr-del:hover{color:var(--red);}
+.add-target-btn{display:flex;align-items:center;gap:5px;padding:6px 11px;background:transparent;border:1px dashed var(--border2);border-radius:3px;color:var(--muted);font-family:var(--fm);font-size:10px;cursor:pointer;transition:all 0.12s;margin-top:4px;}
+.add-target-btn:hover{border-color:#A78BFA;color:#A78BFA;}
+
+/* PROGRESS COMPARISON */
+.compare-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);}
+.compare-row:last-child{border-bottom:none;}
+.cr-label{font-size:11px;color:var(--text2);flex:1;}
+.cr-prev{font-family:var(--fm);font-size:10px;color:var(--muted);width:28px;text-align:center;}
+.cr-bar-wrap{flex:2;height:6px;background:var(--s3);border-radius:3px;overflow:hidden;}
+.cr-bar{height:100%;border-radius:3px;transition:width 0.4s ease;}
+.cr-curr{font-family:var(--fm);font-size:11px;font-weight:600;width:28px;text-align:center;}
+
+/* SESSION NOTES */
+.notes-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+/* SIGN OFF */
+.so-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.so-box{background:var(--s3);border:1px solid var(--border2);border-radius:5px;padding:11px;}
+.sob-title{font-family:var(--fm);font-size:9px;letter-spacing:1.5px;color:#A78BFA;text-transform:uppercase;margin-bottom:8px;}
+.sob-fields{display:flex;flex-direction:column;gap:6px;}
+.sob-fields label{font-family:var(--fm);font-size:8px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;}
+.sob-fields input{background:var(--s2);border:1px solid var(--border2);border-radius:3px;padding:6px 8px;color:var(--text);font-family:var(--fh);font-size:12px;outline:none;width:100%;}
+.sob-fields input:focus{border-color:#A78BFA;}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+@media(max-width:900px){.two-col{grid-template-columns:1fr;}.sidebar{display:none;}}
+@media(max-width:600px){.notes-grid,.so-grid{grid-template-columns:1fr;}.focus-grid{grid-template-columns:1fr;}.fg.c3{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="tb-left">
+    <div class="tb-brand">DRIVER <em>COACHING</em></div>
+    <div class="tb-sep"></div>
+    <div class="tb-sub">Session Log</div>
+  </div>
+  <div class="tb-right">
+    <button class="tbtn violet" onclick="addSession()">+ New Session</button>
+    <button class="tbtn" onclick="generatePDF()" id="pdfBtn">⬇ Export PDF</button>
+  </div>
+</div>
+
+<div class="header">
+  <div>
+    <div style="font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:3px;">LEVEL 3 MOTORSPORT</div>
+    <div class="h-title">DRIVER <em>COACHING</em></div>
+  </div>
+  <div class="h-fields">
+    <div class="hf"><label>Driver Name</label><input type="text" id="f-driver" placeholder="Full name" oninput="updateDriverStrip()"></div>
+    <div class="hf"><label>Car / Class</label><input type="text" id="f-car" placeholder="e.g. #7 Formula Ford"></div>
+    <div class="hf"><label>Coach / Engineer</label><input type="text" id="f-coach" placeholder="Name"></div>
+    <div class="hf"><label>Programme / Season</label><input type="text" id="f-programme" placeholder="e.g. 2025 Season"></div>
+    <div class="hf"><label>Licence Level</label><input type="text" id="f-licence" placeholder="e.g. National B"></div>
+  </div>
+</div>
+
+<div class="driver-strip" id="driverStrip">
+  <div class="driver-avatar" id="driverAvatar">?</div>
+  <div class="driver-info">
+    <div class="di-name" id="driverName">— Driver —</div>
+    <div class="di-meta" id="driverMeta">Add driver details above to begin</div>
+  </div>
+  <div class="driver-stats" id="driverStats"></div>
+</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="sb-hdr">
+      <div class="sb-hdr-title">▣ Sessions</div>
+      <button class="add-ses-btn" onclick="addSession()">+ NEW SESSION</button>
+    </div>
+    <div class="ses-list" id="sesList"></div>
+  </aside>
+  <main class="main" id="mainContent">
+    <div class="empty-state">
+      <div class="icon">🏎️</div>
+      <p style="font-size:14px;">Add a coaching session to begin.</p>
+    </div>
+  </main>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  SKILL CATEGORIES
+// ═══════════════════════════════════════
+const SKILLS = [
+  {group:'Technical',skills:[
+    'Braking Point Consistency','Braking Technique (trail)','Apex Selection','Exit Line / Acceleration',
+    'Throttle Application','Steering Input Smoothness','Gear Selection Timing','Heel-Toe / Left-Foot Braking',
+  ]},
+  {group:'Car Control',skills:[
+    'Oversteer Management','Understeer Recognition','Balance & Weight Transfer','Traction Management',
+    'Kerb Usage','Car Placement Accuracy','Consistency Lap-to-Lap',
+  ]},
+  {group:'Race Craft',skills:[
+    'Overtaking Technique','Defensive Driving','Tyre / Fuel Management',
+    'Pit Lane Procedure','Start Procedure','Flag Awareness','Communication with Engineer',
+  ]},
+  {group:'Mental & Physical',skills:[
+    'Concentration & Focus','Confidence Level','Feedback Quality','Pressure Handling',
+    'Physical Fitness / Stamina','Pre-Session Preparation',
+  ]},
+];
+
+const ALL_SKILLS = SKILLS.flatMap(g=>g.skills);
+
+const FOCUS_AREAS = [
+  'Braking Zones','Apex Commitment','Exit Acceleration','Trail Braking',
+  'Sector 1','Sector 2','Sector 3','Start / Launch',
+  'Overtaking','Defensive Driving','Tyre Management',
+  'Wet Conditions','Data Analysis','Mental Preparation',
+  'Physical Conditioning','Communication','Lap Time Consistency','Qualifying Pace',
+];
+
+const SESSION_TYPES = ['Coaching Session','Data Review','Simulator Session','Track Walk','Pre-Event Briefing','Post-Event Debrief','Mid-Season Review','End-of-Season Review','One-to-One','Group Session'];
+
+// ═══════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════
+let sessions = [];
+let activeId = null;
+let sesCounter = 0;
+
+function newSession(label=''){
+  sesCounter++;
+  const id = 'c'+Date.now();
+  const s = {
+    id, num:sesCounter,
+    label:label||'Session '+sesCounter,
+    type:'Coaching Session',
+    date:new Date().toISOString().slice(0,10),
+    circuit:'', conditions:'', sessionType:'',
+    duration:'', lapsBest:'', lapsCompleted:'',
+    skills:{}, prevSkills:{},
+    focusAreas:[],
+    targets:[],
+    observations:'', strengths:'', areasToImprove:'',
+    actionPlan:'', homeworkTask:'',
+    driverSelfAssessment:'', driverConfidence:'',
+    nextSessionObjective:'',
+    coachName:'', coachDate:'',
+    driverSig:'', driverDate:'',
+    overallProgress:'', sessionRating:0,
+  };
+  ALL_SKILLS.forEach(sk=>{s.skills[sk]=0;s.prevSkills[sk]=0;});
+  // copy latest skills from previous session as baseline
+  if(sessions.length>0){
+    const prev=sessions[sessions.length-1];
+    ALL_SKILLS.forEach(sk=>{s.prevSkills[sk]=prev.skills[sk]||0;s.skills[sk]=prev.skills[sk]||0;});
+  }
+  return s;
+}
+
+function addSession(label=''){
+  const s=newSession(label);
+  sessions.push(s);
+  activeId=s.id;
+  renderSidebar();
+  renderMain();
+}
+
+function delSession(id){
+  if(!confirm('Delete this session?'))return;
+  sessions=sessions.filter(s=>s.id!==id);
+  if(activeId===id)activeId=sessions.length?sessions[sessions.length-1].id:null;
+  renderSidebar();
+  renderMain();
+}
+
+function switchSession(id){activeId=id;renderSidebar();renderMain();}
+function getSession(){return sessions.find(s=>s.id===activeId);}
+
+// ═══════════════════════════════════════
+//  DRIVER STRIP
+// ═══════════════════════════════════════
+function updateDriverStrip(){
+  const name=document.getElementById('f-driver').value.trim();
+  const initials=name.split(' ').map(w=>w[0]||'').join('').toUpperCase().slice(0,2)||'?';
+  document.getElementById('driverAvatar').textContent=initials;
+  document.getElementById('driverName').textContent=name||'— Driver —';
+  const car=document.getElementById('f-car').value;
+  const coach=document.getElementById('f-coach').value;
+  const prog=document.getElementById('f-programme').value;
+  document.getElementById('driverMeta').textContent=[car,coach,prog].filter(Boolean).join(' · ')||'Add driver details above';
+  const totalSes=sessions.length;
+  const allSkillVals=sessions.flatMap(s=>ALL_SKILLS.map(sk=>s.skills[sk]||0)).filter(v=>v>0);
+  const avgSkill=allSkillVals.length?Math.round(allSkillVals.reduce((a,b)=>a+b,0)/allSkillVals.length*10)/10:0;
+  const bestTimes=sessions.map(s=>s.lapsBest).filter(Boolean);
+  document.getElementById('driverStats').innerHTML=`
+    <div class="ds-item"><div class="ds-val">${totalSes}</div><div class="ds-lbl">Sessions</div></div>
+    <div class="ds-item"><div class="ds-val">${avgSkill||'—'}</div><div class="ds-lbl">Avg Skill</div></div>
+    <div class="ds-item"><div class="ds-val">${bestTimes.length?bestTimes[bestTimes.length-1]:'—'}</div><div class="ds-lbl">Last Best Lap</div></div>
+  `;
+}
+
+// ═══════════════════════════════════════
+//  SIDEBAR
+// ═══════════════════════════════════════
+function renderSidebar(){
+  const el=document.getElementById('sesList');
+  if(!sessions.length){el.innerHTML='<div style="padding:12px;font-family:var(--fm);font-size:10px;color:var(--muted);text-align:center;">No sessions yet</div>';updateDriverStrip();return;}
+  el.innerHTML=sessions.map(s=>{
+    const avg=avgSkillRating(s);
+    return`<div class="si ${s.id===activeId?'active':''}" onclick="switchSession('${s.id}')">
+      <button class="si-del" onclick="event.stopPropagation();delSession('${s.id}')">✕</button>
+      <div class="si-num">S${String(s.num).padStart(2,'0')} · ${s.type||'Session'}</div>
+      <div class="si-label">${s.label}</div>
+      <div class="si-meta">${s.date||'No date'}${avg?' · ⭐ '+avg:''}</div>
+    </div>`;
+  }).join('');
+  updateDriverStrip();
+}
+
+function avgSkillRating(s){
+  const vals=ALL_SKILLS.map(sk=>s.skills[sk]||0).filter(v=>v>0);
+  return vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length*10)/10:0;
+}
+
+// ═══════════════════════════════════════
+//  RADAR CHART
+// ═══════════════════════════════════════
+function buildRadar(s){
+  const groups=SKILLS.map(g=>({label:g.group,val:()=>{const vs=g.skills.map(sk=>s.skills[sk]||0).filter(v=>v>0);return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length/10:0;}}));
+  const n=groups.length;const cx=110,cy=110,r=80;
+  const pts=groups.map((g,i)=>{const a=(i/n)*Math.PI*2-Math.PI/2;const v=g.val();return{x:cx+Math.cos(a)*r*v,y:cy+Math.sin(a)*r*v,lx:cx+Math.cos(a)*(r+18),ly:cy+Math.sin(a)*(r+18),label:g.label,v};});
+  const poly=pts.map(p=>`${p.x},${p.y}`).join(' ');
+  // grid
+  let grid='';
+  for(let gr=2;gr<=10;gr+=2){
+    const gpts=groups.map((_,i)=>{const a=(i/n)*Math.PI*2-Math.PI/2;return`${cx+Math.cos(a)*r*(gr/10)},${cy+Math.sin(a)*r*(gr/10)}`;});
+    grid+=`<polygon points="${gpts.join(' ')}" fill="none" stroke="rgba(124,58,237,0.08)" stroke-width="0.5"/>`;
+  }
+  // axes
+  const axes=groups.map((_,i)=>{const a=(i/n)*Math.PI*2-Math.PI/2;return`<line x1="${cx}" y1="${cy}" x2="${cx+Math.cos(a)*r}" y2="${cy+Math.sin(a)*r}" stroke="rgba(124,58,237,0.15)" stroke-width="0.7"/>`;}).join('');
+  const labels=pts.map(p=>`<text x="${p.lx}" y="${p.ly}" font-family="JetBrains Mono,monospace" font-size="8.5" fill="#6B7A9B" text-anchor="middle" dominant-baseline="middle">${p.label}</text>`).join('');
+  return`<svg class="radar-svg" viewBox="0 0 220 220">
+    ${grid}${axes}
+    <polygon points="${poly}" fill="rgba(124,58,237,0.18)" stroke="#A78BFA" stroke-width="1.5"/>
+    ${pts.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="3" fill="#A78BFA"/>`).join('')}
+    ${labels}
+  </svg>`;
+}
+
+// ═══════════════════════════════════════
+//  RENDER MAIN
+// ═══════════════════════════════════════
+function renderMain(){
+  const main=document.getElementById('mainContent');
+  if(!activeId||!sessions.length){main.innerHTML='<div class="empty-state"><div class="icon">🏎️</div><p style="font-size:14px;">Add a session to begin.</p></div>';return;}
+  const s=getSession();if(!s)return;
+
+  // Skill ratings per group
+  const skillCards=SKILLS.map(grp=>{
+    const rows=grp.skills.map(sk=>{
+      const v=s.skills[sk]||0;const prev=s.prevSkills[sk]||0;
+      const trend=v>prev?'↑':v<prev?'↓':'—';
+      const tCls=v>prev?'trend-up':v<prev?'trend-dn':'trend-eq';
+      const dots=[1,2,3,4,5,6,7,8,9,10].map(n=>`<div class="sb-dot ${v>=n?'a'+n:''}" onclick="setSkill('${sk}',${n})">${n}</div>`).join('');
+      return`<div class="skill-item">
+        <span class="skill-name">${sk}</span>
+        <div class="skill-bars">${dots}</div>
+        <span class="skill-trend ${tCls}">${trend}</span>
+      </div>`;
+    }).join('');
+    return`<div class="card">
+      <div class="card-hdr"><span class="ch-icon">⚡</span><span class="ch-title">${grp.group}</span></div>
+      <div class="card-body">${rows}</div>
+    </div>`;
+  }).join('');
+
+  // Focus areas
+  const focusHTML=FOCUS_AREAS.map(f=>`<div class="focus-item ${s.focusAreas.includes(f)?'active':''}" onclick="toggleFocus('${f}')"><div class="fi-dot"></div><span class="fi-label">${f}</span></div>`).join('');
+
+  // Targets
+  const targetsHTML=s.targets.map((t,i)=>`<div class="target-row">
+    <input class="tr-input" type="text" value="${t.text||''}" placeholder="Target / objective…" onchange="updateTarget(${i},'text',this.value)">
+    <select class="tr-priority" onchange="updateTarget(${i},'priority',this.value)">
+      ${['Priority 1','Priority 2','Priority 3','Achieved'].map(p=>`<option value="${p}" ${t.priority===p?'selected':''}>${p}</option>`).join('')}
+    </select>
+    <button class="tr-del" onclick="deleteTarget(${i})">✕</button>
+  </div>`).join('');
+
+  // Progress comparison
+  const compRows=ALL_SKILLS.filter(sk=>(s.skills[sk]||0)>0||(s.prevSkills[sk]||0)>0).slice(0,12).map(sk=>{
+    const curr=s.skills[sk]||0,prev=s.prevSkills[sk]||0;
+    const maxV=10;const barColor=curr>=prev?'#7C3AED':'#EF4444';
+    return`<div class="compare-row">
+      <span class="cr-label">${sk}</span>
+      <span class="cr-prev" style="color:var(--muted)">${prev||'—'}</span>
+      <div class="cr-bar-wrap"><div class="cr-bar" style="width:${curr*10}%;background:${barColor}"></div></div>
+      <span class="cr-curr" style="color:${curr>=prev?'#A78BFA':'var(--red)'}">${curr||'—'}</span>
+    </div>`;
+  }).join('');
+
+  // Session rating stars
+  const stars=[1,2,3,4,5].map(n=>`<span style="font-size:20px;cursor:pointer;color:${s.sessionRating>=n?'#F59E0B':'var(--border2)'};transition:color 0.1s;" onclick="setRating(${n})">${s.sessionRating>=n?'★':'☆'}</span>`).join('');
+
+  main.innerHTML=`<div class="ses-editor">
+    <div class="se-hdr">
+      <div class="seh-left">
+        <div class="kicker">Session ${sessions.findIndex(x=>x.id===activeId)+1} of ${sessions.length}</div>
+        <div class="title">🏎️ ${s.label.toUpperCase()}</div>
+      </div>
+      <div class="seh-right">
+        <div style="display:flex;align-items:center;gap:4px;">${stars}</div>
+        <button class="tbtn" onclick="delSession('${s.id}')" style="color:var(--red);border-color:rgba(239,68,68,0.3);">✕ Delete</button>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <!-- LEFT COLUMN -->
+      <div>
+        <!-- Session Info -->
+        <div class="card">
+          <div class="card-hdr"><span class="ch-icon">📋</span><span class="ch-title">Session Details</span></div>
+          <div class="card-body">
+            <div class="fg c3">
+              <div class="ff full" style="grid-column:span 2"><label>Session Label</label><input type="text" value="${s.label}" onchange="updateSes('label',this.value);renderSidebar()"></div>
+              <div class="ff"><label>Date</label><input type="date" value="${s.date}" onchange="updateSes('date',this.value);renderSidebar()"></div>
+            </div>
+            <div class="fg c3">
+              <div class="ff"><label>Session Type</label><select onchange="updateSes('type',this.value)">
+                ${SESSION_TYPES.map(t=>`<option value="${t}" ${s.type===t?'selected':''}>${t}</option>`).join('')}
+              </select></div>
+              <div class="ff"><label>Circuit / Venue</label><input type="text" value="${s.circuit||''}" placeholder="e.g. Silverstone" onchange="updateSes('circuit',this.value)"></div>
+              <div class="ff"><label>Duration</label><input type="text" value="${s.duration||''}" placeholder="e.g. 2 hours" onchange="updateSes('duration',this.value)"></div>
+            </div>
+            <div class="fg c3">
+              <div class="ff"><label>Best Lap Time</label><input type="text" value="${s.lapsBest||''}" placeholder="M:SS.mmm" onchange="updateSes('lapsBest',this.value)"></div>
+              <div class="ff"><label>Laps Completed</label><input type="text" value="${s.lapsCompleted||''}" placeholder="e.g. 32" onchange="updateSes('lapsCompleted',this.value)"></div>
+              <div class="ff"><label>Conditions</label><input type="text" value="${s.conditions||''}" placeholder="e.g. Dry, 18°C" onchange="updateSes('conditions',this.value)"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Skill Ratings -->
+        ${skillCards}
+
+        <!-- Notes -->
+        <div class="card">
+          <div class="card-hdr"><span class="ch-icon">✍️</span><span class="ch-title">Coaching Notes</span></div>
+          <div class="card-body">
+            <div class="notes-grid">
+              <div class="ff"><label>Session Observations</label><textarea rows="4" placeholder="What was observed during the session? Be specific…" onchange="updateSes('observations',this.value)">${s.observations||''}</textarea></div>
+              <div class="ff"><label>Key Strengths Demonstrated</label><textarea rows="4" placeholder="What did the driver do well?" onchange="updateSes('strengths',this.value)">${s.strengths||''}</textarea></div>
+              <div class="ff"><label>Areas to Improve (priority)</label><textarea rows="4" placeholder="The most important areas to work on next…" onchange="updateSes('areasToImprove',this.value)">${s.areasToImprove||''}</textarea></div>
+              <div class="ff"><label>Action Plan / Drills</label><textarea rows="4" placeholder="Specific exercises, drills, or techniques to practise…" onchange="updateSes('actionPlan',this.value)">${s.actionPlan||''}</textarea></div>
+            </div>
+            <div class="fg" style="margin-top:8px;">
+              <div class="ff"><label>Homework / Between-Session Task</label><textarea rows="2" placeholder="What should the driver work on before the next session?" onchange="updateSes('homeworkTask',this.value)">${s.homeworkTask||''}</textarea></div>
+            </div>
+            <div class="fg" style="margin-top:8px;">
+              <div class="ff"><label>Objective for Next Session</label><textarea rows="2" placeholder="What is the single most important goal for next time?" onchange="updateSes('nextSessionObjective',this.value)">${s.nextSessionObjective||''}</textarea></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Driver Self-Assessment -->
+        <div class="card">
+          <div class="card-hdr"><span class="ch-icon">🗣️</span><span class="ch-title">Driver Self-Assessment</span></div>
+          <div class="card-body">
+            <div class="notes-grid">
+              <div class="ff"><label>Driver's Self-Assessment (in own words)</label><textarea rows="3" placeholder="Driver's view of their own performance…" onchange="updateSes('driverSelfAssessment',this.value)">${s.driverSelfAssessment||''}</textarea></div>
+              <div class="ff"><label>Driver Confidence Level & Comments</label><textarea rows="3" placeholder="How confident did the driver feel? Any concerns?" onchange="updateSes('driverConfidence',this.value)">${s.driverConfidence||''}</textarea></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sign Off -->
+        <div class="card">
+          <div class="card-hdr"><span class="ch-icon">✅</span><span class="ch-title">Sign-Off</span></div>
+          <div class="card-body">
+            <div class="so-grid">
+              <div class="so-box">
+                <div class="sob-title">Coach / Engineer</div>
+                <div class="sob-fields">
+                  <div><label>Name</label><input type="text" value="${s.coachName||''}" placeholder="Full name" onchange="updateSes('coachName',this.value)"></div>
+                  <div><label>Date</label><input type="date" value="${s.coachDate||''}" onchange="updateSes('coachDate',this.value)"></div>
+                </div>
+              </div>
+              <div class="so-box">
+                <div class="sob-title">Driver Acknowledgement</div>
+                <div class="sob-fields">
+                  <div><label>Driver Name</label><input type="text" value="${s.driverSig||''}" placeholder="Full name" onchange="updateSes('driverSig',this.value)"></div>
+                  <div><label>Date</label><input type="date" value="${s.driverDate||''}" onchange="updateSes('driverDate',this.value)"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div>
+        <!-- Radar chart -->
+        <div class="card" style="margin-bottom:12px;">
+          <div class="card-hdr"><span class="ch-icon">📡</span><span class="ch-title">Skill Profile</span></div>
+          <div class="card-body" style="display:flex;justify-content:center;">
+            <div class="radar-wrap" style="border:none;padding:0;background:transparent;">
+              ${buildRadar(s)}
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress vs last session -->
+        <div class="card" style="margin-bottom:12px;">
+          <div class="card-hdr"><span class="ch-icon">📈</span><span class="ch-title">Progress vs Last Session</span><span class="ch-sub">prev → curr</span></div>
+          <div class="card-body">
+            ${compRows||'<div style="font-family:var(--fm);font-size:10px;color:var(--muted);text-align:center;padding:10px;">Rate skills to see progress</div>'}
+          </div>
+        </div>
+
+        <!-- Focus Areas -->
+        <div class="card" style="margin-bottom:12px;">
+          <div class="card-hdr"><span class="ch-icon">🎯</span><span class="ch-title">Session Focus Areas</span></div>
+          <div class="card-body"><div class="focus-grid">${focusHTML}</div></div>
+        </div>
+
+        <!-- Session Targets -->
+        <div class="card">
+          <div class="card-hdr"><span class="ch-icon">✓</span><span class="ch-title">Session Targets</span></div>
+          <div class="card-body">
+            <div class="targets-list">${targetsHTML}</div>
+            <button class="add-target-btn" onclick="addTarget()">+ Add Target</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════
+//  STATE HELPERS
+// ═══════════════════════════════════════
+function updateSes(key,val){const s=getSession();if(s)s[key]=val;}
+function setSkill(sk,n){
+  const s=getSession();if(!s)return;
+  s.skills[sk]=s.skills[sk]===n?0:n;
+  // update dots
+  const allItems=document.querySelectorAll('.skill-item');
+  allItems.forEach(item=>{
+    const name=item.querySelector('.skill-name')?.textContent;
+    if(name!==sk)return;
+    const v=s.skills[sk];
+    item.querySelectorAll('.sb-dot').forEach((d,i)=>{d.className='sb-dot'+(v>i?' a'+(i+1):'');});
+    const trend=item.querySelector('.skill-trend');if(trend){const prev=s.prevSkills[sk]||0;trend.textContent=v>prev?'↑':v<prev?'↓':'—';trend.className='skill-trend '+(v>prev?'trend-up':v<prev?'trend-dn':'trend-eq');}
+  });
+  // update radar
+  const rw=document.querySelector('.radar-wrap');if(rw)rw.innerHTML=buildRadar(s).replace('<svg','<svg');
+  document.querySelector('.radar-wrap')?.parentElement?.querySelector('.radar-wrap')?.replaceChildren(...(()=>{const div=document.createElement('div');div.innerHTML=buildRadar(s);return div.childNodes;})());
+  // rebuild radar quickly
+  const radWrap=document.querySelector('.radar-svg')?.parentElement;
+  if(radWrap){radWrap.innerHTML=buildRadar(s);}
+  // update compare
+  const compWrap=document.querySelector('.compare-row')?.parentElement;
+  if(compWrap){
+    const sk2=ALL_SKILLS.filter(sk=>s.skills[sk]>0||s.prevSkills[sk]>0).slice(0,12);
+    compWrap.innerHTML=sk2.map(sk=>{const curr=s.skills[sk]||0,prev=s.prevSkills[sk]||0;const bc=curr>=prev?'#7C3AED':'#EF4444';return`<div class="compare-row"><span class="cr-label">${sk}</span><span class="cr-prev" style="color:var(--muted)">${prev||'—'}</span><div class="cr-bar-wrap"><div class="cr-bar" style="width:${curr*10}%;background:${bc}"></div></div><span class="cr-curr" style="color:${curr>=prev?'#A78BFA':'var(--red)'}">${curr||'—'}</span></div>`;}).join('');
+  }
+  renderSidebar();
+}
+function toggleFocus(f){
+  const s=getSession();if(!s)return;
+  const idx=s.focusAreas.indexOf(f);if(idx>=0)s.focusAreas.splice(idx,1);else s.focusAreas.push(f);
+  const items=document.querySelectorAll('.focus-item');
+  items.forEach(el=>{if(el.querySelector('.fi-label').textContent===f){el.classList.toggle('active');el.querySelector('.fi-dot').style.background=s.focusAreas.includes(f)?'var(--violet)':'var(--border2)';}});
+}
+function setRating(n){
+  const s=getSession();if(!s)return;
+  s.sessionRating=s.sessionRating===n?0:n;
+  const stars=document.querySelectorAll('.seh-right span');
+  stars.forEach((el,i)=>{el.style.color=s.sessionRating>i?'#F59E0B':'var(--border2)';el.textContent=s.sessionRating>i?'★':'☆';});
+}
+function addTarget(){
+  const s=getSession();if(!s)return;
+  s.targets.push({text:'',priority:'Priority 1'});
+  const tl=document.querySelector('.targets-list');if(!tl)return;
+  const i=s.targets.length-1;
+  const div=document.createElement('div');div.className='target-row';
+  div.innerHTML=`<input class="tr-input" type="text" value="" placeholder="Target…" onchange="updateTarget(${i},'text',this.value)"><select class="tr-priority" onchange="updateTarget(${i},'priority',this.value)">${['Priority 1','Priority 2','Priority 3','Achieved'].map(p=>`<option>${p}</option>`).join('')}</select><button class="tr-del" onclick="deleteTarget(${i})">✕</button>`;
+  tl.appendChild(div);setTimeout(()=>div.querySelector('input').focus(),30);
+}
+function updateTarget(i,key,val){const s=getSession();if(s&&s.targets[i])s.targets[i][key]=val;}
+function deleteTarget(i){const s=getSession();if(!s)return;s.targets.splice(i,1);renderMain();}
+
+// ═══════════════════════════════════════
+//  PDF
+// ═══════════════════════════════════════
+function generatePDF(){
+  if(!sessions.length){alert('No sessions to export.');return;}
+  const btn=document.getElementById('pdfBtn');
+  btn.textContent='⏳ Generating…';btn.disabled=true;
+  setTimeout(()=>{
+    try{
+      const{jsPDF}=window.jspdf;
+      const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+      const PW=210,PH=297,ML=13,MR=13,CW=PW-ML-MR;
+      let y=14,pg=1;
+      const dv={driver:document.getElementById('f-driver').value,car:document.getElementById('f-car').value,coach:document.getElementById('f-coach').value,prog:document.getElementById('f-programme').value,lic:document.getElementById('f-licence').value};
+      const VIO=[124,58,237],VIO2=[109,40,217];
+      const INK=[10,12,18],DARK=[20,24,32],MID=[90,110,144],DIM=[90,110,144];
+      const RULE=[34,42,58],TXT=[200,213,240],WHITE=[255,255,255],BG=[20,24,32];
+      const GREEN=[16,185,129],RED=[239,68,68],AMBER=[245,158,11],BLUE=[96,165,250];
+      const PALE_VIO=[30,25,55],PALE_GREEN=[12,30,25];
+
+      function hdr(){doc.setFillColor(...INK);doc.rect(0,0,PW,10,'F');doc.setFillColor(...VIO2);doc.rect(0,0,PW,2,'F');doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...DIM);doc.text('DRIVER COACHING LOG  |  '+(dv.driver||'—')+'  |  '+(dv.car||'—')+'  |  '+(dv.coach||'—'),ML,7);doc.setTextColor(...VIO);doc.text('Pg '+pg,PW-MR,7,{align:'right'});y=15;}
+      function ftr(){doc.setFillColor(...INK);doc.rect(0,PH-8,PW,8,'F');doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...RULE);doc.text('Level 3 Motorsport — Driver Coaching Session Log',ML,PH-3);doc.text(new Date().toLocaleDateString('en-GB'),PW-MR,PH-3,{align:'right'});}
+      function np(n){if(y+n>PH-12){ftr();doc.addPage();pg++;hdr();}}
+      function tb(label,val){if(!val)return;const lines=doc.splitTextToSize(val,CW-8);const rh=lines.length*4+10;np(rh+2);doc.setFillColor(...BG);doc.rect(ML,y,CW,rh,'F');doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...VIO);doc.text(label,ML+4,y+6);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...MID);lines.forEach((l,li)=>doc.text(l,ML+4,y+10+li*4));y+=rh+3;}
+
+      // COVER
+      doc.setFillColor(...INK);doc.rect(0,0,PW,PH,'F');doc.setFillColor(...VIO2);doc.rect(0,0,PW,3,'F');doc.setFillColor(...DARK);doc.rect(0,3,PW,PH-3,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...VIO);doc.text('LEVEL 3 MOTORSPORT',ML,46);
+      doc.setFontSize(44);doc.setTextColor(255,255,255);doc.text('DRIVER COACHING',ML,76);doc.setTextColor(...VIO);doc.text('SESSION LOG',ML,98);
+      doc.setFontSize(10);doc.setTextColor(...MID);doc.setFont('helvetica','normal');doc.text(sessions.length+' sessions recorded',ML,110);
+      const df=[['Driver',dv.driver],['Car / Class',dv.car],['Coach / Engineer',dv.coach],['Programme',dv.prog],['Licence Level',dv.lic]];
+      doc.setFillColor(16,20,32);doc.rect(ML,124,CW,df.length*14+8,'F');doc.setFillColor(...VIO2);doc.rect(ML,124,CW,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(255,255,255);doc.text('DRIVER PROFILE',ML+4,129.5);
+      df.forEach(([l,v],i)=>{const fy=134+i*14;doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(l,ML+4,fy+4);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(200,213,240);doc.text(v||'—',ML+4,fy+10);});
+      ftr();
+
+      // EACH SESSION
+      sessions.forEach(s=>{
+        doc.addPage();pg++;hdr();
+        // Banner
+        doc.setFillColor(...DARK);doc.rect(ML,y,CW,13,'F');doc.setFillColor(...VIO2);doc.rect(ML,y,3,13,'F');
+        doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...VIO);doc.text(('S'+String(s.num).padStart(2,'0')+' — '+s.label).toUpperCase(),ML+6,y+9);
+        if(s.sessionRating>0){doc.setTextColor(245,158,11);doc.text('★'.repeat(s.sessionRating),PW-MR,y+9,{align:'right'});}y+=16;
+        // Details
+        const gw=CW/4;
+        [['Date',s.date],['Type',s.type],['Circuit',s.circuit],['Duration',s.duration]].forEach(([l,v],i)=>{const sx=ML+i*gw;doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(l,sx,y+4);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...TXT);doc.text(v||'—',sx,y+9);});y+=13;
+        [['Best Lap',s.lapsBest],['Laps',s.lapsCompleted],['Conditions',s.conditions],['Focus Areas',(s.focusAreas||[]).slice(0,2).join(', ')]].forEach(([l,v],i)=>{const sx=ML+i*gw;doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(l,sx,y+4);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...TXT);doc.text(v||'—',sx,y+9);});y+=13;
+
+        // Skill ratings
+        np(14);doc.setFillColor(22,26,40);doc.rect(ML,y,CW,10,'F');doc.setFillColor(...VIO2);doc.rect(ML,y,2,10,'F');doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...VIO);doc.text('SKILL RATINGS',ML+5,y+7);y+=13;
+        const ratedSkills=ALL_SKILLS.filter(sk=>s.skills[sk]>0);
+        if(ratedSkills.length){
+          doc.autoTable({startY:y,head:[['Skill','Rating (1–10)','vs Previous','Group']],
+            body:ratedSkills.map(sk=>{const v=s.skills[sk]||0;const prev=s.prevSkills[sk]||0;const grp=SKILLS.find(g=>g.skills.includes(sk))?.group||'';return[sk,v+'/10',v>prev?'▲ +'+( v-prev):v<prev?'▼ '+(v-prev):'= no change',grp];}),
+            margin:{left:ML,right:MR},tableWidth:CW,
+            styles:{fontSize:7.5,cellPadding:2.5,textColor:TXT,lineColor:RULE,lineWidth:0.1},
+            headStyles:{fillColor:INK,textColor:VIO,fontStyle:'bold',fontSize:7.5},
+            columnStyles:{1:{textColor:VIO,fontStyle:'bold',halign:'center'},2:{halign:'center'}},
+            alternateRowStyles:{fillColor:[14,17,26]},
+          });
+          y=doc.lastAutoTable.finalY+6;
+        }
+
+        // Targets
+        if(s.targets&&s.targets.length){
+          np(12);doc.setFillColor(22,26,40);doc.rect(ML,y,CW,9,'F');doc.setFillColor(...VIO2);doc.rect(ML,y,2,9,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...VIO);doc.text('SESSION TARGETS',ML+5,y+6.5);y+=12;
+          s.targets.forEach(t=>{np(6);doc.setFont('helvetica','normal');doc.setFontSize(7.5);const pc={'Priority 1':RED,'Priority 2':AMBER,'Priority 3':BLUE,'Achieved':GREEN}[t.priority]||MID;doc.setTextColor(...pc);doc.text('['+t.priority+']',ML,y+5);doc.setTextColor(...TXT);doc.text(t.text||'—',ML+28,y+5);y+=6;});y+=3;
+        }
+
+        // Text blocks
+        tb('COACHING OBSERVATIONS',s.observations);
+        tb('KEY STRENGTHS',s.strengths);
+        tb('AREAS TO IMPROVE',s.areasToImprove);
+        tb('ACTION PLAN / DRILLS',s.actionPlan);
+        tb('HOMEWORK / BETWEEN-SESSION TASK',s.homeworkTask);
+        tb('DRIVER SELF-ASSESSMENT',s.driverSelfAssessment);
+        tb('DRIVER CONFIDENCE',s.driverConfidence);
+        tb('OBJECTIVE FOR NEXT SESSION',s.nextSessionObjective);
+
+        // Sign off
+        if(s.coachName||s.driverSig){
+          np(18);doc.setFillColor(...BG);doc.rect(ML,y,CW,16,'F');doc.setDrawColor(...RULE);doc.rect(ML,y,CW,16,'S');
+          doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...VIO);doc.text('SIGN-OFF',ML+4,y+7);
+          [['Coach / Engineer',s.coachName],['Coach Date',s.coachDate],['Driver',s.driverSig],['Driver Date',s.driverDate]].forEach(([l,v],i)=>{const sx=ML+4+i*CW/4;doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(l,sx,y+10);doc.setFont('helvetica','bold');doc.setTextColor(...TXT);doc.text(v||'—',sx,y+15);doc.setDrawColor(...RULE);doc.line(sx,y+16,sx+CW/4-4,y+16);});
+          y+=18;
+        }
+        ftr();
+      });
+
+      const name=(dv.driver||'Driver').replace(/[^a-z0-9]/gi,'_');const date=new Date().toISOString().slice(0,10);
+      doc.save('Driver_Coaching_Log_'+name+'_'+date+'.pdf');
+    }catch(err){alert('PDF error: '+err.message);console.error(err);}
+    btn.textContent='⬇ Export PDF';btn.disabled=false;
+  },80);
+}
+
+// INIT
+renderSidebar();
+</script>
+</body>
+</html>

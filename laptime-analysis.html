@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lap Time & Performance Analysis — Level 3 Motorsport</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Bebas+Neue&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --bg:#080A0D;--s1:#0C0F14;--s2:#10141C;--s3:#141A24;--s4:#1A2230;
+  --border:#1C2438;--border2:#243050;--muted:#364460;--dim:#526080;
+  --text:#B8CDE8;--text2:#7890B0;--ink:#040608;
+  --lime:#AAFF00;--lime2:#88CC00;--lime-dim:rgba(170,255,0,0.07);--lime-glow:rgba(170,255,0,0.12);
+  --green:#22C55E;--green-dim:rgba(34,197,94,0.1);
+  --red:#EF4444;--red-dim:rgba(239,68,68,0.1);
+  --amber:#F59E0B;--amber-dim:rgba(245,158,11,0.1);
+  --blue:#60A5FA;--purple:#A78BFA;
+  --fh:'Rajdhani',sans-serif;--fb:'Inter',sans-serif;--fm:'Share Tech Mono',monospace;--fd:'Bebas Neue',cursive;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--fh);min-height:100vh;overflow-x:hidden;}
+
+/* TOPBAR */
+.topbar{height:52px;background:var(--s1);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;z-index:300;}
+.tb-left{display:flex;align-items:center;gap:12px;}
+.tb-brand{font-family:var(--fd);font-size:22px;letter-spacing:3px;color:var(--text);}
+.tb-brand em{color:var(--lime);font-style:normal;}
+.tb-sep{width:1px;height:18px;background:var(--border2);}
+.tb-sub{font-family:var(--fm);font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;}
+.tb-right{display:flex;align-items:center;gap:8px;}
+.tbtn{background:var(--s3);border:1px solid var(--border2);color:var(--text2);padding:7px 13px;border-radius:4px;font-family:var(--fm);font-size:10px;cursor:pointer;letter-spacing:1px;transition:all 0.12s;display:flex;align-items:center;gap:5px;}
+.tbtn:hover{background:var(--s4);border-color:var(--dim);color:var(--text);}
+.tbtn.lime{background:var(--lime2);border-color:var(--lime);color:#000;font-weight:700;}
+.tbtn.lime:hover{background:var(--lime);}
+
+/* EVENT STRIP */
+.event-strip{background:var(--s1);border-bottom:1px solid var(--border);padding:12px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;position:relative;overflow:hidden;}
+.event-strip::after{content:'PERFORMANCE';position:absolute;right:-10px;top:-8px;font-family:var(--fd);font-size:90px;color:rgba(170,255,0,0.02);pointer-events:none;}
+.es-title{font-family:var(--fd);font-size:clamp(22px,2.5vw,32px);letter-spacing:3px;color:var(--text);flex:1;min-width:180px;line-height:1;}
+.es-title em{color:var(--lime);font-style:normal;}
+.es-fields{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;}
+.ef{display:flex;flex-direction:column;gap:3px;}
+.ef label{font-family:var(--fm);font-size:9px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;}
+.ef input,.ef select{background:var(--s3);border:1px solid var(--border2);border-radius:3px;padding:6px 9px;color:var(--text);font-family:var(--fh);font-size:13px;outline:none;transition:border-color 0.12s;min-width:120px;}
+.ef input:focus,.ef select:focus{border-color:var(--lime);}
+.ef select option{background:var(--s2);}
+
+/* LAYOUT */
+.app{display:flex;min-height:calc(100vh - 52px);}
+
+/* SIDEBAR - session list */
+.sidebar{width:230px;flex-shrink:0;background:var(--s1);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto;}
+.sb-hdr{padding:12px 12px 8px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.sb-hdr-title{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--lime);text-transform:uppercase;margin-bottom:6px;}
+.add-ses{width:100%;padding:8px;background:var(--lime-dim);border:1.5px dashed rgba(170,255,0,0.25);border-radius:4px;color:var(--lime);font-family:var(--fm);font-size:10px;cursor:pointer;letter-spacing:1px;transition:all 0.15s;font-weight:600;}
+.add-ses:hover{background:var(--lime-glow);border-color:var(--lime);}
+.ses-list{flex:1;overflow-y:auto;padding:6px;}
+.ses-item{padding:9px 10px;border-radius:5px;cursor:pointer;margin-bottom:3px;border:1px solid transparent;transition:all 0.12s;position:relative;}
+.ses-item:hover{background:var(--s3);}
+.ses-item.active{background:var(--lime-dim);border-color:rgba(170,255,0,0.2);}
+.si-num{font-family:var(--fm);font-size:8px;color:var(--muted);margin-bottom:2px;}
+.si-label{font-family:var(--fd);font-size:16px;letter-spacing:1px;color:var(--text2);}
+.ses-item.active .si-label{color:var(--lime);}
+.si-meta{font-family:var(--fm);font-size:9px;color:var(--muted);margin-top:2px;}
+.si-best{color:var(--lime);font-weight:600;}
+.si-del{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:11px;opacity:0;transition:opacity 0.1s;}
+.ses-item:hover .si-del{opacity:1;}
+.si-del:hover{color:var(--red);}
+
+/* MAIN CONTENT */
+.main{flex:1;overflow-y:auto;}
+
+/* SESSION EDITOR */
+.ses-editor{padding:0 0 60px;}
+.se-header{background:var(--s1);border-bottom:1px solid var(--border);padding:16px 20px;position:sticky;top:0;z-index:10;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.seh-left .kicker{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--lime);margin-bottom:3px;}
+.seh-left .title{font-family:var(--fd);font-size:26px;letter-spacing:2px;color:var(--text);}
+.seh-right{display:flex;gap:8px;flex-wrap:wrap;}
+
+/* STAT CARDS */
+.stat-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:14px 20px;}
+.stat-card{background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:12px;text-align:center;}
+.sc-val{font-family:var(--fd);font-size:28px;line-height:1;margin-bottom:2px;}
+.sc-lbl{font-family:var(--fm);font-size:8px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;}
+.sc-sub{font-family:var(--fm);font-size:9px;color:var(--dim);margin-top:2px;}
+.v-lime{color:var(--lime);}
+.v-green{color:var(--green);}
+.v-red{color:var(--red);}
+.v-amber{color:var(--amber);}
+.v-blue{color:var(--blue);}
+
+/* SESSION INFO FIELDS */
+.info-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;padding:0 20px 14px;}
+.ig-field{display:flex;flex-direction:column;gap:3px;}
+.ig-field label{font-family:var(--fm);font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;}
+.ig-field input,.ig-field select,.ig-field textarea{background:var(--s3);border:1px solid var(--border2);border-radius:3px;padding:6px 8px;color:var(--text);font-family:var(--fh);font-size:13px;outline:none;width:100%;transition:border-color 0.12s;}
+.ig-field input:focus,.ig-field select:focus,.ig-field textarea:focus{border-color:var(--lime);}
+.ig-field select option{background:var(--s2);}
+.ig-field textarea{resize:vertical;min-height:60px;font-size:12px;line-height:1.5;}
+.ig-field.full{grid-column:1/-1;}
+
+/* SECTION DIVIDER */
+.sec-div{padding:10px 20px 6px;border-top:1px solid var(--border);margin-top:4px;}
+.sd-label{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--lime);text-transform:uppercase;}
+
+/* LAP TABLE */
+.lap-table-wrap{padding:0 20px 14px;overflow-x:auto;}
+.lap-table{width:100%;border-collapse:collapse;min-width:500px;}
+.lap-table th{background:var(--s2);font-family:var(--fm);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;padding:7px 10px;text-align:left;color:var(--dim);border-bottom:1px solid var(--border);white-space:nowrap;}
+.lap-table td{padding:5px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.lap-table tr:last-child td{border-bottom:none;}
+.lap-table tr:hover td{background:var(--s2);}
+.lap-table tr.best-lap td{background:rgba(170,255,0,0.04);}
+.lap-num{font-family:var(--fm);font-size:11px;color:var(--muted);width:40px;}
+.lap-time-cell input{background:var(--s3);border:1px solid var(--border);border-radius:3px;padding:4px 8px;color:var(--text);font-family:var(--fm);font-size:13px;outline:none;width:100px;transition:border-color 0.12s;}
+.lap-time-cell input:focus{border-color:var(--lime);}
+.lap-time-cell input.best{color:var(--lime);border-color:rgba(170,255,0,0.3);}
+.lap-time-cell input.slow{color:var(--red);}
+.sector-cell input{background:var(--s3);border:1px solid var(--border);border-radius:3px;padding:4px 7px;color:var(--text2);font-family:var(--fm);font-size:11px;outline:none;width:80px;transition:border-color 0.12s;}
+.sector-cell input:focus{border-color:var(--lime);}
+.flag-cell select{background:var(--s3);border:1px solid var(--border);border-radius:3px;padding:4px 6px;color:var(--text2);font-family:var(--fm);font-size:10px;outline:none;cursor:pointer;}
+.flag-cell select option{background:var(--s2);}
+.flag-green{color:var(--green);}
+.flag-yellow{color:var(--amber);}
+.flag-red{color:var(--red);}
+.flag-sc{color:var(--blue);}
+.note-cell input{background:transparent;border:none;color:var(--text2);font-family:var(--fh);font-size:11px;outline:none;width:130px;}
+.note-cell input::placeholder{color:var(--border2);font-style:italic;}
+.del-lap{background:transparent;border:1px solid transparent;color:transparent;cursor:pointer;border-radius:3px;padding:3px 5px;font-size:10px;transition:all 0.1s;}
+.lap-table tr:hover .del-lap{color:var(--muted);border-color:var(--border);}
+.del-lap:hover{color:var(--red)!important;border-color:var(--red)!important;}
+
+.add-lap-row{padding:6px 20px 10px;}
+.add-lap-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;background:transparent;border:1px dashed var(--border2);border-radius:4px;color:var(--muted);font-family:var(--fm);font-size:10px;cursor:pointer;letter-spacing:1px;transition:all 0.15s;}
+.add-lap-btn:hover{border-color:var(--lime);color:var(--lime);background:var(--lime-dim);}
+
+/* LAP TIME CHART */
+.chart-wrap{padding:0 20px 16px;}
+.chart-box{background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:14px;position:relative;overflow:hidden;}
+.cb-title{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--lime);text-transform:uppercase;margin-bottom:12px;}
+.chart-svg{width:100%;overflow:visible;}
+
+/* DRIVER FEEDBACK */
+.feedback-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 20px 14px;}
+.fb-item{display:flex;flex-direction:column;gap:4px;}
+.fb-item label{font-family:var(--fm);font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;}
+.fb-rating{display:flex;gap:4px;}
+.fb-dot{width:24px;height:24px;border-radius:3px;border:1px solid var(--border2);background:var(--s3);cursor:pointer;transition:all 0.12s;display:flex;align-items:center;justify-content:center;font-family:var(--fm);font-size:9px;color:var(--muted);}
+.fb-dot:hover{border-color:var(--lime);color:var(--lime);}
+.fb-dot.active-1,.fb-dot.active-2{background:rgba(239,68,68,0.2);border-color:var(--red);color:var(--red);}
+.fb-dot.active-3{background:rgba(245,158,11,0.2);border-color:var(--amber);color:var(--amber);}
+.fb-dot.active-4,.fb-dot.active-5{background:rgba(170,255,0,0.15);border-color:var(--lime);color:var(--lime);}
+
+/* EMPTY STATE */
+.no-session{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:400px;gap:12px;color:var(--muted);}
+.no-session .icon{font-size:48px;opacity:0.25;}
+.no-session p{font-size:14px;font-family:var(--fb);}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+@media(max-width:700px){.sidebar{display:none;}.stat-row{grid-template-columns:1fr 1fr 1fr;}.feedback-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="tb-left">
+    <div class="tb-brand">LAP <em>ANALYSIS</em></div>
+    <div class="tb-sep"></div>
+    <div class="tb-sub">Performance Log</div>
+  </div>
+  <div class="tb-right">
+    <button class="tbtn" onclick="generatePDF()" id="pdfBtn">⬇ Export PDF</button>
+  </div>
+</div>
+
+<div class="event-strip">
+  <div>
+    <div style="font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:3px;">LEVEL 3 MOTORSPORT</div>
+    <div class="es-title">LAP TIME &amp; <em>PERFORMANCE</em></div>
+  </div>
+  <div class="es-fields">
+    <div class="ef"><label>Event / Circuit</label><input type="text" id="f-event" placeholder="e.g. Silverstone"></div>
+    <div class="ef"><label>Date</label><input type="date" id="f-date"></div>
+    <div class="ef"><label>Car Number</label><input type="text" id="f-car" placeholder="#7"></div>
+    <div class="ef"><label>Driver</label><input type="text" id="f-driver" placeholder="Driver name"></div>
+    <div class="ef"><label>Engineer / Learner</label><input type="text" id="f-eng" placeholder="Name"></div>
+  </div>
+</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="sb-hdr">
+      <div class="sb-hdr-title">▣ Sessions</div>
+      <button class="add-ses" onclick="addSession()">+ ADD SESSION</button>
+    </div>
+    <div class="ses-list" id="sesList"></div>
+  </aside>
+  <main class="main" id="mainContent">
+    <div class="no-session"><div class="icon">📈</div><p>Add a session to begin logging.</p></div>
+  </main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+let sessions = [];
+let activeId = null;
+let sesCounter = 0;
+
+const FEEDBACK_FIELDS = [
+  {key:'balance',label:'Overall Balance'},
+  {key:'understeer',label:'Understeer Level'},
+  {key:'oversteer',label:'Oversteer Level'},
+  {key:'braking',label:'Braking Feel'},
+  {key:'traction',label:'Traction Out'},
+  {key:'confidence',label:'Driver Confidence'},
+];
+
+function newSession(label=''){
+  sesCounter++;
+  return {
+    id:'s'+Date.now(),num:sesCounter,
+    label:label||'Session '+sesCounter,
+    type:'',circuit:'',date:'',
+    airTemp:'',trackTemp:'',weather:'',trackCond:'',
+    compound:'',
+    fuelLoad:'',
+    notes:'',coachNotes:'',driverFeedback:'',
+    feedback:{balance:0,understeer:0,oversteer:0,braking:0,traction:0,confidence:0},
+    laps:[],
+  };
+}
+
+function addSession(label=''){
+  const s=newSession(label);
+  sessions.push(s);
+  activeId=s.id;
+  renderSidebar();
+  renderMain();
+}
+
+function delSession(id){
+  if(!confirm('Delete this session?'))return;
+  sessions=sessions.filter(s=>s.id!==id);
+  if(activeId===id)activeId=sessions.length?sessions[sessions.length-1].id:null;
+  renderSidebar();
+  renderMain();
+}
+
+function switchSession(id){activeId=id;renderSidebar();renderMain();}
+
+function getSession(){return sessions.find(s=>s.id===activeId);}
+
+// ═══════════════════════════════════════════
+//  LAP TIME UTILS
+// ═══════════════════════════════════════════
+function parseTime(t){
+  if(!t||!t.trim())return null;
+  t=t.trim();
+  const m=t.match(/^(\d+):(\d+)\.(\d+)$/);
+  if(m)return parseInt(m[1])*60+parseInt(m[2])+parseInt(m[3])/(Math.pow(10,m[3].length));
+  const s2=t.match(/^(\d+)\.(\d+)$/);
+  if(s2)return parseInt(s2[1])+parseInt(s2[2])/(Math.pow(10,s2[2].length));
+  return null;
+}
+function formatTime(sec){
+  if(sec===null||isNaN(sec))return'—';
+  const m=Math.floor(sec/60),s=sec%60;
+  return m+':'+String(Math.floor(s)).padStart(2,'0')+'.'+String(Math.round((s%1)*1000)).padStart(3,'0');
+}
+function lapStats(ses){
+  const valid=ses.laps.map(l=>parseTime(l.time)).filter(t=>t!==null);
+  if(!valid.length)return{best:null,avg:null,worst:null,consistency:null,total:ses.laps.length};
+  const best=Math.min(...valid),worst=Math.max(...valid),avg=valid.reduce((a,b)=>a+b,0)/valid.length;
+  const dev=Math.sqrt(valid.reduce((a,b)=>a+Math.pow(b-avg,2),0)/valid.length);
+  return{best,avg,worst,consistency:dev,total:ses.laps.length};
+}
+
+// ═══════════════════════════════════════════
+//  RENDER SIDEBAR
+// ═══════════════════════════════════════════
+function renderSidebar(){
+  const el=document.getElementById('sesList');
+  if(!sessions.length){el.innerHTML='<div style="padding:14px 10px;font-family:var(--fm);font-size:10px;color:var(--muted);text-align:center;">No sessions yet</div>';return;}
+  el.innerHTML=sessions.map(s=>{
+    const st=lapStats(s);
+    return`<div class="ses-item ${s.id===activeId?'active':''}" onclick="switchSession('${s.id}')">
+      <button class="si-del" onclick="event.stopPropagation();delSession('${s.id}')">✕</button>
+      <div class="si-num">S${String(s.num).padStart(2,'0')} · ${s.type||'Custom'}</div>
+      <div class="si-label">${s.label}</div>
+      <div class="si-meta">
+        ${st.total} laps
+        ${st.best!==null?'· <span class="si-best">'+formatTime(st.best)+'</span>':''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+//  RENDER MAIN
+// ═══════════════════════════════════════════
+function renderMain(){
+  const main=document.getElementById('mainContent');
+  if(!activeId||!sessions.length){
+    main.innerHTML='<div class="no-session"><div class="icon">📈</div><p>Add a session to begin logging.</p></div>';
+    return;
+  }
+  const s=getSession();
+  if(!s){main.innerHTML='<div class="no-session"><div class="icon">📈</div><p>Select a session.</p></div>';return;}
+  const st=lapStats(s);
+
+  // stat cards
+  const statCards=`<div class="stat-row">
+    <div class="stat-card"><div class="sc-val v-lime">${st.best!==null?formatTime(st.best):'—'}</div><div class="sc-lbl">Best Lap</div></div>
+    <div class="stat-card"><div class="sc-val v-blue">${st.avg!==null?formatTime(st.avg):'—'}</div><div class="sc-lbl">Average Lap</div></div>
+    <div class="stat-card"><div class="sc-val v-red">${st.worst!==null?formatTime(st.worst):'—'}</div><div class="sc-lbl">Slowest Lap</div></div>
+    <div class="stat-card"><div class="sc-val v-amber">${st.consistency!==null?('+'+formatTime(st.consistency)).replace('0:',''):'—'}</div><div class="sc-lbl">Std Deviation</div></div>
+    <div class="stat-card"><div class="sc-val v-green">${st.total}</div><div class="sc-lbl">Laps Recorded</div></div>
+  </div>`;
+
+  // session info fields
+  const infoFields=`<div class="info-grid">
+    <div class="ig-field"><label>Session Label</label><input type="text" value="${s.label}" onchange="updateSes('label',this.value);renderSidebar()"></div>
+    <div class="ig-field"><label>Session Type</label><select onchange="updateSes('type',this.value)">
+      <option value="" ${!s.type?'selected':''}>— Select —</option>
+      ${['Free Practice 1','Free Practice 2','Free Practice 3','Qualifying','Race','Test','Endurance','Warm-Up'].map(t=>`<option value="${t}" ${s.type===t?'selected':''}>${t}</option>`).join('')}
+    </select></div>
+    <div class="ig-field"><label>Air Temp (°C)</label><input type="text" value="${s.airTemp}" placeholder="e.g. 18" onchange="updateSes('airTemp',this.value)"></div>
+    <div class="ig-field"><label>Track Temp (°C)</label><input type="text" value="${s.trackTemp}" placeholder="e.g. 34" onchange="updateSes('trackTemp',this.value)"></div>
+    <div class="ig-field"><label>Weather</label><select onchange="updateSes('weather',this.value)">
+      <option value="" ${!s.weather?'selected':''}>— Select —</option>
+      ${['Dry','Damp','Wet','Drying','Overcast','Sunny'].map(w=>`<option value="${w}" ${s.weather===w?'selected':''}>${w}</option>`).join('')}
+    </select></div>
+    <div class="ig-field"><label>Track Condition</label><select onchange="updateSes('trackCond',this.value)">
+      <option value="" ${!s.trackCond?'selected':''}>— Select —</option>
+      ${['Green','Rubbered In','Optimal','Dusty / Dirty','Damp / Greasy','Wet'].map(c=>`<option value="${c}" ${s.trackCond===c?'selected':''}>${c}</option>`).join('')}
+    </select></div>
+    <div class="ig-field"><label>Tyre Compound</label><input type="text" value="${s.compound}" placeholder="e.g. Hankook Option" onchange="updateSes('compound',this.value)"></div>
+    <div class="ig-field"><label>Fuel Load</label><input type="text" value="${s.fuelLoad}" placeholder="e.g. 35L" onchange="updateSes('fuelLoad',this.value)"></div>
+  </div>`;
+
+  // Lap table
+  const lapRows=s.laps.map((lap,i)=>{
+    const t=parseTime(lap.time);
+    const isBest=st.best!==null&&t===st.best;
+    const isWorst=st.worst!==null&&t===st.worst&&st.total>1;
+    const flagColor={'Green':'flag-green','Yellow':'flag-yellow','Red':'flag-red','SC':'flag-sc','VSC':'flag-sc','In-Lap':'flag-yellow','Out-Lap':'flag-yellow'}[lap.flag]||'';
+    return`<tr class="${isBest?'best-lap':''}" id="lap-row-${s.id}-${i}">
+      <td class="lap-num">${i+1}</td>
+      <td class="lap-time-cell"><input type="text" value="${lap.time||''}" placeholder="M:SS.mmm" onchange="updateLap(${i},'time',this.value)" class="${isBest?'best':isWorst?'slow':''}"></td>
+      <td class="sector-cell"><input type="text" value="${lap.s1||''}" placeholder="—" onchange="updateLap(${i},'s1',this.value)"></td>
+      <td class="sector-cell"><input type="text" value="${lap.s2||''}" placeholder="—" onchange="updateLap(${i},'s2',this.value)"></td>
+      <td class="sector-cell"><input type="text" value="${lap.s3||''}" placeholder="—" onchange="updateLap(${i},'s3',this.value)"></td>
+      <td class="flag-cell"><select onchange="updateLap(${i},'flag',this.value)" class="${flagColor}">
+        <option value="Green" ${lap.flag==='Green'||!lap.flag?'selected':''}>🟢 Green</option>
+        <option value="Yellow" ${lap.flag==='Yellow'?'selected':''}>🟡 Yellow</option>
+        <option value="Red" ${lap.flag==='Red'?'selected':''}>🔴 Red</option>
+        <option value="SC" ${lap.flag==='SC'?'selected':''}>🚗 SC</option>
+        <option value="VSC" ${lap.flag==='VSC'?'selected':''}>🔵 VSC</option>
+        <option value="Out-Lap" ${lap.flag==='Out-Lap'?'selected':''}>↗ Out</option>
+        <option value="In-Lap" ${lap.flag==='In-Lap'?'selected':''}>↙ In</option>
+      </select></td>
+      <td class="note-cell"><input type="text" value="${lap.note||''}" placeholder="Note…" onchange="updateLap(${i},'note',this.value)"></td>
+      <td><button class="del-lap" onclick="deleteLap(${i})">✕</button></td>
+    </tr>`;
+  }).join('');
+
+  const lapTable=`<div class="lap-table-wrap">
+    <table class="lap-table">
+      <thead><tr>
+        <th style="width:40px;">#</th>
+        <th style="width:110px;">Lap Time</th>
+        <th style="width:80px;">Sector 1</th>
+        <th style="width:80px;">Sector 2</th>
+        <th style="width:80px;">Sector 3</th>
+        <th style="width:90px;">Conditions</th>
+        <th>Note</th>
+        <th style="width:30px;"></th>
+      </tr></thead>
+      <tbody>${lapRows||`<tr><td colspan="8" style="text-align:center;padding:20px;font-family:var(--fm);font-size:11px;color:var(--muted);">No laps recorded — press ADD LAP to start</td></tr>`}</tbody>
+    </table>
+  </div>
+  <div class="add-lap-row">
+    <button class="add-lap-btn" onclick="addLap()">+ ADD LAP</button>
+  </div>`;
+
+  // SVG chart
+  let chartHTML='';
+  const validLaps=s.laps.map((l,i)=>({i:i+1,t:parseTime(l.time)})).filter(l=>l.t!==null);
+  if(validLaps.length>1){
+    const times=validLaps.map(l=>l.t);
+    const minT=Math.min(...times),maxT=Math.max(...times),range=maxT-minT||1;
+    const W=500,H=80,pad=8;
+    const pts=validLaps.map(l=>{
+      const x=pad+(l.i-1)/(s.laps.length-1||1)*(W-pad*2);
+      const y=pad+(1-(l.t-minT)/range)*(H-pad*2);
+      return{x,y,t:l.t,i:l.i};
+    });
+    const path='M'+pts.map(p=>`${p.x},${p.y}`).join(' L');
+    const bestPt=pts.find(p=>p.t===minT);
+    chartHTML=`<div class="chart-wrap"><div class="chart-box">
+      <div class="cb-title">Lap Time Trend</div>
+      <svg class="chart-svg" viewBox="0 0 ${W} ${H+16}" height="${H+16}">
+        <defs><linearGradient id="lg" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#AAFF00" stop-opacity="0.15"/><stop offset="100%" stop-color="#AAFF00" stop-opacity="0"/></linearGradient></defs>
+        <path d="${path} L${pts[pts.length-1].x},${H} L${pts[0].x},${H} Z" fill="url(#lg)"/>
+        <path d="${path}" fill="none" stroke="#AAFF00" stroke-width="1.5" stroke-linejoin="round"/>
+        ${pts.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="3" fill="${p.t===minT?'#AAFF00':p.t===maxT?'#EF4444':'#364460'}"/>`).join('')}
+        ${bestPt?`<text x="${bestPt.x}" y="${bestPt.y-6}" font-family="Share Tech Mono" font-size="8" fill="#AAFF00" text-anchor="middle">${formatTime(bestPt.t)}</text>`:''}
+        ${pts.map((p,i)=>i%Math.max(1,Math.floor(pts.length/8))===0?`<text x="${p.x}" y="${H+12}" font-family="Share Tech Mono" font-size="8" fill="#364460" text-anchor="middle">L${p.i}</text>`:'').join('')}
+      </svg>
+    </div></div>`;
+  }
+
+  // feedback ratings
+  const feedbackHTML=FEEDBACK_FIELDS.map(f=>{
+    const val=s.feedback[f.key]||0;
+    const dots=[1,2,3,4,5].map(n=>`<div class="fb-dot ${val>=n?'active-'+n:''}" onclick="setFeedback('${f.key}',${n})">${n}</div>`).join('');
+    return`<div class="fb-item"><label>${f.label}</label><div class="fb-rating">${dots}</div></div>`;
+  }).join('');
+
+  main.innerHTML=`<div class="ses-editor">
+    <div class="se-header">
+      <div class="seh-left">
+        <div class="kicker">Session ${sessions.findIndex(x=>x.id===activeId)+1} of ${sessions.length}</div>
+        <div class="title">📈 ${s.label.toUpperCase()}</div>
+      </div>
+      <div class="seh-right">
+        <button class="tbtn" onclick="addLap()">+ Add Lap</button>
+        <button class="tbtn" style="color:var(--red);border-color:rgba(239,68,68,0.3);" onclick="clearLaps()">↺ Clear Laps</button>
+      </div>
+    </div>
+    ${statCards}
+    <div class="sec-div"><div class="sd-label">Session Information</div></div>
+    ${infoFields}
+    <div class="sec-div"><div class="sd-label">Lap Data</div></div>
+    ${lapTable}
+    ${chartHTML}
+    <div class="sec-div"><div class="sd-label">Driver Feedback Ratings</div></div>
+    <div class="feedback-grid">${feedbackHTML}</div>
+    <div class="sec-div"><div class="sd-label">Notes & Debrief</div></div>
+    <div class="info-grid">
+      <div class="ig-field full"><label>Driver Feedback / Comments</label><textarea rows="3" placeholder="Driver's subjective feedback — balance, confidence, specific issues…" onchange="updateSes('driverFeedback',this.value)">${s.driverFeedback||''}</textarea></div>
+      <div class="ig-field full"><label>Engineer / Coach Notes</label><textarea rows="3" placeholder="Observed issues, data analysis notes, recommended changes…" onchange="updateSes('coachNotes',this.value)">${s.coachNotes||''}</textarea></div>
+      <div class="ig-field full"><label>Actions / Changes for Next Session</label><textarea rows="2" placeholder="What changes will be made and why…" onchange="updateSes('notes',this.value)">${s.notes||''}</textarea></div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+//  STATE HELPERS
+// ═══════════════════════════════════════════
+function updateSes(key,val){const s=getSession();if(s)s[key]=val;}
+function setFeedback(key,val){
+  const s=getSession();if(!s)return;
+  s.feedback[key]=(s.feedback[key]===val)?0:val;
+  renderMain();
+}
+function addLap(){
+  const s=getSession();if(!s)return;
+  s.laps.push({time:'',s1:'',s2:'',s3:'',flag:'Green',note:''});
+  renderMain();
+  // scroll to bottom of lap table
+  setTimeout(()=>{
+    const rows=document.querySelectorAll('.lap-table tbody tr');
+    if(rows.length)rows[rows.length-1].scrollIntoView({behavior:'smooth',block:'nearest'});
+  },50);
+}
+function deleteLap(i){
+  const s=getSession();if(!s)return;
+  s.laps.splice(i,1);
+  renderMain();
+}
+function updateLap(i,key,val){
+  const s=getSession();if(!s||!s.laps[i])return;
+  s.laps[i][key]=val;
+  if(key==='time'){
+    // re-colour inputs
+    const st=lapStats(s);
+    s.laps.forEach((l,idx)=>{
+      const inp=document.querySelector(`#lap-row-${s.id}-${idx} .lap-time-cell input`);
+      if(inp){const t=parseTime(l.time);inp.className=t===st.best&&st.best!==null?'best':t===st.worst&&st.total>1?'slow':'';}
+    });
+    // update stat cards
+    const cards=document.querySelectorAll('.stat-card .sc-val');
+    if(cards.length>=4){
+      cards[0].textContent=st.best!==null?formatTime(st.best):'—';
+      cards[1].textContent=st.avg!==null?formatTime(st.avg):'—';
+      cards[2].textContent=st.worst!==null?formatTime(st.worst):'—';
+      cards[3].textContent=st.consistency!==null?('+'+formatTime(st.consistency)).replace('0:',''):'—';
+      cards[4].textContent=st.total;
+    }
+    renderSidebar();
+  }
+}
+function clearLaps(){if(!confirm('Clear all laps for this session?'))return;const s=getSession();if(s)s.laps=[];renderMain();}
+
+// ═══════════════════════════════════════════
+//  PDF
+// ═══════════════════════════════════════════
+function generatePDF(){
+  if(!sessions.length){alert('No sessions to export.');return;}
+  const btn=document.getElementById('pdfBtn');
+  btn.textContent='⏳ Generating…';btn.disabled=true;
+  setTimeout(()=>{
+    try{
+      const{jsPDF}=window.jspdf;
+      const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+      const PW=210,PH=297,ML=13,MR=13,CW=PW-ML-MR;
+      let y=14,pg=1;
+      const ev={event:document.getElementById('f-event').value,date:document.getElementById('f-date').value,car:document.getElementById('f-car').value,driver:document.getElementById('f-driver').value,eng:document.getElementById('f-eng').value};
+      const LIME=[170,255,0],LIME2=[100,180,0];
+      const INK=[8,10,13],DARK=[16,20,28],MID=[82,96,128],DIM=[54,68,96];
+      const RULE=[28,36,56],TXT=[184,205,232],WHITE=[255,255,255],BG=[12,16,24];
+      const GREEN=[34,197,94],RED=[239,68,68],AMBER=[245,158,11],BLUE=[96,165,250];
+
+      function hdr(){doc.setFillColor(...INK);doc.rect(0,0,PW,10,'F');doc.setFillColor(...LIME2);doc.rect(0,0,PW,2,'F');doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...DIM);doc.text('LAP ANALYSIS  |  '+(ev.event||'—')+'  |  '+(ev.car||'—')+'  |  '+(ev.driver||'—'),ML,7);doc.setTextColor(...LIME2);doc.text('Pg '+pg,PW-MR,7,{align:'right'});y=15;}
+      function ftr(){doc.setFillColor(...INK);doc.rect(0,PH-8,PW,8,'F');doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...RULE);doc.text('Level 3 Motorsport — Lap Time & Performance Analysis Log',ML,PH-3);doc.text(new Date().toLocaleDateString('en-GB'),PW-MR,PH-3,{align:'right'});}
+      function np(n){if(y+n>PH-12){ftr();doc.addPage();pg++;hdr();}}
+
+      // COVER
+      doc.setFillColor(...INK);doc.rect(0,0,PW,PH,'F');doc.setFillColor(...LIME2);doc.rect(0,0,PW,3,'F');doc.setFillColor(...DARK);doc.rect(0,3,PW,PH-3,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...LIME);doc.text('LEVEL 3 MOTORSPORT',ML,46);
+      doc.setFontSize(44);doc.setTextColor(255,255,255);doc.text('LAP TIME &',ML,76);doc.setTextColor(...LIME);doc.text('PERFORMANCE',ML,100);
+      doc.setFontSize(10);doc.setTextColor(...MID);doc.setFont('helvetica','normal');doc.text('Session-by-session performance analysis log',ML,112);
+      // sessions summary
+      doc.setFillColor(18,24,40);doc.rect(ML,130,CW,sessions.length*18+10,'F');doc.setDrawColor(...LIME2);doc.setLineWidth(0.4);doc.rect(ML,130,CW,sessions.length*18+10,'S');doc.setLineWidth(0.1);
+      doc.setFillColor(...LIME2);doc.rect(ML,130,CW,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...INK);doc.text('SESSIONS OVERVIEW',ML+4,135.5);
+      sessions.forEach((s,i)=>{const st=lapStats(s);const fy=140+i*18;doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...LIME);doc.text('S'+String(s.num).padStart(2,'0'),ML+4,fy+5);doc.setTextColor(200,216,232);doc.text(s.label,ML+16,fy+5);if(s.type){doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(s.type,ML+80,fy+5);}doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...LIME);if(st.best!==null)doc.text(formatTime(st.best),ML+CW-30,fy+5);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(st.total+' laps',ML+CW-55,fy+5);});
+      ftr();
+
+      // EACH SESSION
+      sessions.forEach(s=>{
+        doc.addPage();pg++;hdr();
+        const st=lapStats(s);
+        // banner
+        doc.setFillColor(...DARK);doc.rect(ML,y,CW,12,'F');doc.setFillColor(...LIME2);doc.rect(ML,y,3,12,'F');
+        doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...LIME);doc.text(('S'+String(s.num).padStart(2,'0')+' — '+s.label).toUpperCase(),ML+6,y+8.5);y+=15;
+
+        // stats row
+        const stats=[[formatTime(st.best),'Best Lap',LIME],[formatTime(st.avg),'Average',BLUE],[formatTime(st.worst),'Slowest',RED],[st.total+' laps','Total Laps',GREEN]];
+        const sw=CW/4;
+        stats.forEach(([v,l,c],i)=>{const sx=ML+i*sw;doc.setFillColor(16,20,32);doc.rect(sx,y,sw-2,14,'F');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...c);doc.text(v||'—',sx+sw/2-1,y+8.5,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(l,sx+sw/2-1,y+12.5,{align:'center'});});
+        y+=17;
+
+        // session info
+        const info=[];
+        if(s.type)info.push(['Type',s.type]);if(s.airTemp)info.push(['Air Temp',s.airTemp+'°C']);if(s.trackTemp)info.push(['Track Temp',s.trackTemp+'°C']);if(s.weather)info.push(['Weather',s.weather]);if(s.trackCond)info.push(['Track',s.trackCond]);if(s.compound)info.push(['Tyres',s.compound]);if(s.fuelLoad)info.push(['Fuel',s.fuelLoad]);
+        if(info.length){np(8);const iw=CW/Math.min(info.length,5);info.forEach(([l,v],i)=>{const sx=ML+i*iw;doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(l,sx,y+4);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...TXT);doc.text(v,sx,y+9);});y+=13;}
+
+        // lap table
+        if(s.laps.length){
+          np(12);
+          doc.autoTable({startY:y,head:[['#','Lap Time','Sector 1','Sector 2','Sector 3','Conditions','Note']],
+            body:s.laps.map((l,i)=>{const t=parseTime(l.time);const isBest=t!==null&&t===st.best;return[String(i+1),{content:l.time||'—',styles:{textColor:isBest?LIME:l.time?TXT:DIM,fontStyle:isBest?'bold':'normal'}},l.s1||'—',l.s2||'—',l.s3||'—',l.flag||'Green',l.note||''];
+            }),
+            margin:{left:ML,right:MR},tableWidth:CW,
+            styles:{fontSize:8,cellPadding:2.5,textColor:TXT,lineColor:RULE,lineWidth:0.1},
+            headStyles:{fillColor:INK,textColor:LIME2,fontStyle:'bold',fontSize:7.5},
+            columnStyles:{0:{cellWidth:10,textColor:DIM},1:{cellWidth:22},2:{cellWidth:18},3:{cellWidth:18},4:{cellWidth:18},5:{cellWidth:20}},
+            alternateRowStyles:{fillColor:[10,14,20]},
+          });
+          y=doc.lastAutoTable.finalY+6;
+        }
+
+        // feedback & notes
+        const fbVals=FEEDBACK_FIELDS.filter(f=>s.feedback[f.key]>0);
+        if(fbVals.length){np(10);doc.setFillColor(...DARK);doc.rect(ML,y,CW,9,'F');doc.setFillColor(...LIME2);doc.rect(ML,y,2,9,'F');doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...LIME);doc.text('DRIVER FEEDBACK RATINGS',ML+5,y+6);y+=12;const fw=CW/fbVals.length;fbVals.forEach((f,i)=>{const sx=ML+i*fw;const v=s.feedback[f.key];doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(f.label,sx,y+4);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(v>=4?[170,255,0]:v>=3?[245,158,11]:[239,68,68]);doc.text(v+'/5',sx,y+11);});y+=14;}
+
+        if(s.driverFeedback){np(12);const lines=doc.splitTextToSize(s.driverFeedback,CW-8);const rh=lines.length*4+10;np(rh);doc.setFillColor(12,16,24);doc.rect(ML,y,CW,rh,'F');doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...LIME);doc.text('DRIVER FEEDBACK',ML+4,y+6);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...MID);lines.forEach((l,li)=>doc.text(l,ML+4,y+10+li*4));y+=rh+4;}
+        if(s.coachNotes){np(12);const lines=doc.splitTextToSize(s.coachNotes,CW-8);const rh=lines.length*4+10;np(rh);doc.setFillColor(12,16,24);doc.rect(ML,y,CW,rh,'F');doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...LIME);doc.text('ENGINEER / COACH NOTES',ML+4,y+6);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...MID);lines.forEach((l,li)=>doc.text(l,ML+4,y+10+li*4));y+=rh+4;}
+        if(s.notes){np(12);const lines=doc.splitTextToSize(s.notes,CW-8);const rh=lines.length*4+10;np(rh);doc.setFillColor(12,16,24);doc.rect(ML,y,CW,rh,'F');doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...LIME);doc.text('ACTIONS FOR NEXT SESSION',ML+4,y+6);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...MID);lines.forEach((l,li)=>doc.text(l,ML+4,y+10+li*4));y+=rh+4;}
+        ftr();
+      });
+
+      const car=(ev.car||'Car').replace(/[^a-z0-9]/gi,'_');const date=ev.date||new Date().toISOString().slice(0,10);
+      doc.save('Lap_Analysis_'+car+'_'+date+'.pdf');
+    }catch(err){alert('PDF error: '+err.message);console.error(err);}
+    btn.textContent='⬇ Export PDF';btn.disabled=false;
+  },60);
+}
+</script>
+</body>
+</html>

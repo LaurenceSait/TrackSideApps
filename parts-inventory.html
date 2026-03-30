@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parts & Spares Inventory — Level 3 Motorsport</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Bebas+Neue&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --bg:#0F1117;--s1:#14171F;--s2:#191D27;--s3:#1E2330;--s4:#232A38;
+  --border:#252C3C;--border2:#2E3848;--muted:#3D4D65;--dim:#5A6E8A;
+  --text:#D0DCF0;--text2:#8898B8;--ink:#080A0F;
+  --teal:#00C8A0;--teal2:#00A882;--teal-dim:rgba(0,200,160,0.08);--teal-glow:rgba(0,200,160,0.14);
+  --green:#22C55E;--green-dim:rgba(34,197,94,0.1);
+  --red:#EF4444;--red-dim:rgba(239,68,68,0.1);
+  --amber:#F59E0B;--amber-dim:rgba(245,158,11,0.1);
+  --blue:#60A5FA;--purple:#A78BFA;
+  --stock-ok:var(--green);--stock-low:var(--amber);--stock-out:var(--red);
+  --fh:'IBM Plex Sans',sans-serif;--fm:'IBM Plex Mono',monospace;--fd:'Bebas Neue',cursive;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--fh);min-height:100vh;overflow-x:hidden;}
+
+/* TOPBAR */
+.topbar{height:52px;background:var(--s1);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;z-index:300;}
+.tb-left{display:flex;align-items:center;gap:12px;}
+.tb-brand{font-family:var(--fd);font-size:22px;letter-spacing:3px;color:var(--text);}
+.tb-brand em{color:var(--teal);font-style:normal;}
+.tb-sep{width:1px;height:18px;background:var(--border2);}
+.tb-sub{font-family:var(--fm);font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;}
+.tb-right{display:flex;align-items:center;gap:8px;}
+.tbtn{background:var(--s3);border:1px solid var(--border2);color:var(--text2);padding:7px 13px;border-radius:4px;font-family:var(--fm);font-size:10px;cursor:pointer;letter-spacing:1px;transition:all 0.12s;display:flex;align-items:center;gap:5px;}
+.tbtn:hover{background:var(--s4);border-color:var(--dim);color:var(--text);}
+.tbtn.teal{background:var(--teal2);border-color:var(--teal);color:#000;font-weight:700;}
+.tbtn.teal:hover{background:var(--teal);}
+.tbtn.red{background:transparent;border-color:rgba(239,68,68,0.3);color:var(--red);}
+.tbtn.red:hover{background:var(--red-dim);}
+
+/* HEADER STRIP */
+.header-strip{background:var(--s1);border-bottom:1px solid var(--border);padding:12px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;position:relative;overflow:hidden;}
+.header-strip::after{content:'PARTS';position:absolute;right:-5px;top:-10px;font-family:var(--fd);font-size:110px;color:rgba(0,200,160,0.025);pointer-events:none;}
+.hs-title{font-family:var(--fd);font-size:clamp(22px,2.5vw,32px);letter-spacing:3px;color:var(--text);flex:1;min-width:180px;line-height:1;}
+.hs-title em{color:var(--teal);font-style:normal;}
+.hs-fields{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;}
+.hf{display:flex;flex-direction:column;gap:3px;}
+.hf label{font-family:var(--fm);font-size:9px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;}
+.hf input{background:var(--s3);border:1px solid var(--border2);border-radius:3px;padding:6px 9px;color:var(--text);font-family:var(--fh);font-size:12px;outline:none;transition:border-color 0.12s;min-width:120px;}
+.hf input:focus{border-color:var(--teal);}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:14px 18px;background:var(--s1);border-bottom:1px solid var(--border);}
+.stat-card{background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:10px 12px;text-align:center;}
+.sc-val{font-family:var(--fd);font-size:28px;line-height:1;margin-bottom:1px;}
+.sc-lbl{font-family:var(--fm);font-size:8px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;}
+.v-teal{color:var(--teal);}
+.v-green{color:var(--green);}
+.v-amber{color:var(--amber);}
+.v-red{color:var(--red);}
+.v-blue{color:var(--blue);}
+.v-dim{color:var(--dim);}
+
+/* MAIN */
+.main{padding:16px 18px 60px;}
+
+/* TOOLBAR */
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.search-box{flex:1;min-width:200px;position:relative;}
+.search-box input{width:100%;background:var(--s2);border:1px solid var(--border2);border-radius:4px;padding:8px 10px 8px 32px;color:var(--text);font-family:var(--fh);font-size:13px;outline:none;transition:border-color 0.12s;}
+.search-box input:focus{border-color:var(--teal);}
+.search-box::before{content:'🔍';position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:12px;pointer-events:none;}
+.filter-sel{background:var(--s2);border:1px solid var(--border2);border-radius:4px;padding:8px 10px;color:var(--text2);font-family:var(--fm);font-size:11px;outline:none;cursor:pointer;}
+.filter-sel option{background:var(--s2);}
+.filter-sel:focus{border-color:var(--teal);}
+
+/* TABLE */
+.table-wrap{background:var(--s1);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.inv-table{width:100%;border-collapse:collapse;}
+.inv-table th{background:var(--s2);font-family:var(--fm);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;padding:9px 12px;text-align:left;color:var(--dim);border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none;}
+.inv-table th:hover{color:var(--teal);}
+.inv-table th.sorted{color:var(--teal);}
+.inv-table th .sort-arrow{margin-left:4px;opacity:0.5;font-size:9px;}
+.inv-table th.sorted .sort-arrow{opacity:1;}
+.inv-table td{padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:middle;font-size:13px;}
+.inv-table tr:last-child td{border-bottom:none;}
+.inv-table tr:hover td{background:var(--s2);}
+.inv-table tr.stock-low td{background:rgba(245,158,11,0.03);}
+.inv-table tr.stock-out td{background:rgba(239,68,68,0.04);}
+
+/* CELLS */
+.cell-pn{font-family:var(--fm);font-size:11px;color:var(--teal);white-space:nowrap;}
+.cell-name{font-weight:500;color:var(--text);}
+.cell-cat{font-family:var(--fm);font-size:10px;}
+.cat-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:9px;font-family:var(--fm);font-weight:600;letter-spacing:0.5px;}
+.cell-qty{font-family:var(--fm);font-size:13px;font-weight:600;}
+.qty-ok{color:var(--green);}
+.qty-low{color:var(--amber);}
+.qty-out{color:var(--red);}
+.stock-pill{display:inline-flex;align-items:center;gap:4px;font-family:var(--fm);font-size:9px;padding:3px 8px;border-radius:10px;font-weight:600;letter-spacing:0.5px;}
+.sp-ok{background:rgba(34,197,94,0.12);color:var(--green);}
+.sp-low{background:rgba(245,158,11,0.12);color:var(--amber);}
+.sp-out{background:rgba(239,68,68,0.15);color:var(--red);}
+.cell-loc{font-family:var(--fm);font-size:10px;color:var(--text2);}
+.cell-cond .cond-badge{font-family:var(--fm);font-size:9px;padding:2px 7px;border-radius:3px;font-weight:600;}
+.cb-new{background:rgba(34,197,94,0.12);color:var(--green);}
+.cb-good{background:rgba(96,165,250,0.1);color:var(--blue);}
+.cb-usable{background:rgba(245,158,11,0.1);color:var(--amber);}
+.cb-worn{background:rgba(239,68,68,0.1);color:var(--red);}
+.cell-val{font-family:var(--fm);font-size:11px;color:var(--text2);}
+
+/* EDIT INLINE */
+.inv-table td input,.inv-table td select{background:var(--s3);border:1px solid var(--border);border-radius:3px;padding:4px 7px;color:var(--text);font-family:var(--fm);font-size:11px;outline:none;transition:border-color 0.12s;}
+.inv-table td input:focus,.inv-table td select:focus{border-color:var(--teal);}
+.inv-table td select option{background:var(--s2);}
+.qty-controls{display:flex;align-items:center;gap:4px;}
+.qty-btn{background:var(--s3);border:1px solid var(--border);border-radius:3px;width:22px;height:22px;color:var(--text2);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all 0.12s;line-height:1;}
+.qty-btn:hover{border-color:var(--teal);color:var(--teal);}
+.qty-num{font-family:var(--fm);font-size:13px;min-width:28px;text-align:center;}
+.action-btn{background:transparent;border:1px solid transparent;color:var(--muted);cursor:pointer;border-radius:3px;padding:4px 7px;font-size:11px;transition:all 0.12s;}
+.action-btn:hover{color:var(--red);border-color:rgba(239,68,68,0.3);}
+.action-edit{color:var(--dim);border-color:var(--border);}
+.action-edit:hover{color:var(--teal)!important;border-color:var(--teal)!important;}
+
+/* ADD PART ROW */
+.add-row{background:var(--s2);padding:10px 14px;border-top:1px solid var(--border);display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.ar-input{background:var(--s3);border:1px solid var(--border2);border-radius:3px;padding:6px 9px;color:var(--text);font-family:var(--fh);font-size:12px;outline:none;transition:border-color 0.12s;}
+.ar-input:focus{border-color:var(--teal);}
+.ar-input.wide{min-width:180px;}
+.ar-input.sm{width:80px;}
+.ar-input.xs{width:60px;}
+
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;}
+.modal{background:var(--s2);border:1px solid var(--border2);border-radius:10px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;}
+.modal-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.mh-title{font-family:var(--fd);font-size:22px;letter-spacing:2px;color:var(--text);}
+.mh-title em{color:var(--teal);font-style:normal;}
+.mh-close{background:transparent;border:1px solid var(--border2);color:var(--muted);cursor:pointer;border-radius:4px;padding:4px 8px;font-size:13px;transition:all 0.12s;}
+.mh-close:hover{color:var(--red);border-color:rgba(239,68,68,0.3);}
+.modal-body{padding:18px 20px;}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.mf{display:flex;flex-direction:column;gap:4px;}
+.mf label{font-family:var(--fm);font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;}
+.mf input,.mf select,.mf textarea{background:var(--s3);border:1px solid var(--border2);border-radius:4px;padding:8px 10px;color:var(--text);font-family:var(--fh);font-size:13px;outline:none;width:100%;transition:border-color 0.12s;}
+.mf input:focus,.mf select:focus,.mf textarea:focus{border-color:var(--teal);}
+.mf select option{background:var(--s2);}
+.mf textarea{resize:vertical;min-height:60px;font-size:12px;}
+.mf.full{grid-column:1/-1;}
+.modal-foot{padding:12px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;}
+
+/* LOW STOCK PANEL */
+.low-stock-banner{background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:6px;padding:10px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px;}
+.lsb-icon{font-size:18px;}
+.lsb-text{font-size:13px;color:var(--amber);}
+.lsb-text strong{font-weight:700;}
+
+/* CATEGORY COLOURS */
+.cat-brakes{background:rgba(239,68,68,0.12);color:var(--red);}
+.cat-engine{background:rgba(245,158,11,0.12);color:var(--amber);}
+.cat-suspension{background:rgba(96,165,250,0.12);color:var(--blue);}
+.cat-tyres{background:rgba(0,200,160,0.12);color:var(--teal);}
+.cat-bodywork{background:rgba(167,139,250,0.12);color:var(--purple);}
+.cat-electrical{background:rgba(250,204,21,0.12);color:#FDE047;}
+.cat-safety{background:rgba(239,68,68,0.15);color:var(--red);}
+.cat-fluids{background:rgba(96,165,250,0.1);color:var(--blue);}
+.cat-tools{background:rgba(90,110,138,0.2);color:var(--dim);}
+.cat-consumables{background:rgba(34,197,94,0.1);color:var(--green);}
+.cat-other{background:rgba(61,77,101,0.3);color:var(--muted);}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+@media(max-width:700px){.stats-row{grid-template-columns:repeat(3,1fr);}.field-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="tb-left">
+    <div class="tb-brand">PARTS <em>&amp; SPARES</em></div>
+    <div class="tb-sep"></div>
+    <div class="tb-sub">Inventory Tracker</div>
+  </div>
+  <div class="tb-right">
+    <button class="tbtn teal" onclick="openModal()">+ Add Part</button>
+    <button class="tbtn" onclick="generatePDF()" id="pdfBtn">⬇ Export PDF</button>
+  </div>
+</div>
+
+<div class="header-strip">
+  <div>
+    <div style="font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:3px;">LEVEL 3 MOTORSPORT</div>
+    <div class="hs-title">PARTS &amp; SPARES <em>INVENTORY</em></div>
+  </div>
+  <div class="hs-fields">
+    <div class="hf"><label>Team / Car</label><input type="text" id="f-team" placeholder="e.g. #7 Formula Ford"></div>
+    <div class="hf"><label>Season</label><input type="text" id="f-season" placeholder="e.g. 2025"></div>
+    <div class="hf"><label>Last Updated</label><input type="date" id="f-date"></div>
+    <div class="hf"><label>Responsible Person</label><input type="text" id="f-resp" placeholder="Name"></div>
+  </div>
+</div>
+
+<div class="stats-row" id="statsRow"></div>
+
+<div class="main">
+  <div class="toolbar">
+    <div class="search-box"><input type="text" id="searchInput" placeholder="Search by name, part number, location…" oninput="renderTable()"></div>
+    <select class="filter-sel" id="catFilter" onchange="renderTable()">
+      <option value="">All Categories</option>
+      <option value="Brakes">Brakes</option>
+      <option value="Engine">Engine</option>
+      <option value="Suspension">Suspension</option>
+      <option value="Tyres">Tyres</option>
+      <option value="Bodywork">Bodywork</option>
+      <option value="Electrical">Electrical</option>
+      <option value="Safety">Safety</option>
+      <option value="Fluids">Fluids</option>
+      <option value="Tools">Tools</option>
+      <option value="Consumables">Consumables</option>
+      <option value="Other">Other</option>
+    </select>
+    <select class="filter-sel" id="stockFilter" onchange="renderTable()">
+      <option value="">All Stock Levels</option>
+      <option value="ok">In Stock</option>
+      <option value="low">Low Stock</option>
+      <option value="out">Out of Stock</option>
+    </select>
+    <select class="filter-sel" id="sortField" onchange="renderTable()">
+      <option value="name">Sort: Name</option>
+      <option value="category">Sort: Category</option>
+      <option value="qty">Sort: Quantity</option>
+      <option value="partNum">Sort: Part Number</option>
+      <option value="location">Sort: Location</option>
+    </select>
+    <button class="tbtn" onclick="exportCSV()">⬇ CSV</button>
+  </div>
+  <div id="lowStockBanner"></div>
+  <div class="table-wrap">
+    <table class="inv-table">
+      <thead>
+        <tr>
+          <th style="width:100px;">Part No.</th>
+          <th>Part Name</th>
+          <th style="width:110px;">Category</th>
+          <th style="width:110px;">Qty / Reorder</th>
+          <th style="width:90px;">Status</th>
+          <th style="width:90px;">Condition</th>
+          <th style="width:110px;">Location</th>
+          <th style="width:100px;">Unit Cost</th>
+          <th style="width:80px;"></th>
+        </tr>
+      </thead>
+      <tbody id="invBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-bg" id="modalBg" style="display:none;" onclick="closeModalBg(event)">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="mh-title" id="modalTitle">ADD <em>PART</em></div>
+      <button class="mh-close" onclick="closeModal()">✕ Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-grid">
+        <div class="mf"><label>Part Number / SKU</label><input type="text" id="m-pn" placeholder="e.g. BRK-PAD-001"></div>
+        <div class="mf"><label>Category</label><select id="m-cat">
+          <option value="Brakes">Brakes</option><option value="Engine">Engine</option>
+          <option value="Suspension">Suspension</option><option value="Tyres">Tyres</option>
+          <option value="Bodywork">Bodywork</option><option value="Electrical">Electrical</option>
+          <option value="Safety">Safety</option><option value="Fluids">Fluids</option>
+          <option value="Tools">Tools</option><option value="Consumables">Consumables</option>
+          <option value="Other">Other</option>
+        </select></div>
+        <div class="mf full"><label>Part Name / Description</label><input type="text" id="m-name" placeholder="e.g. Front Brake Pads (Pagid RS29)"></div>
+        <div class="mf"><label>Quantity in Stock</label><input type="number" id="m-qty" placeholder="0" min="0"></div>
+        <div class="mf"><label>Reorder Level (alert below)</label><input type="number" id="m-reorder" placeholder="e.g. 1" min="0"></div>
+        <div class="mf"><label>Condition</label><select id="m-cond">
+          <option value="New">New</option><option value="Good">Good</option>
+          <option value="Usable">Usable</option><option value="Worn">Worn — Replace</option>
+        </select></div>
+        <div class="mf"><label>Location</label><input type="text" id="m-loc" placeholder="e.g. Transporter D3, Shelf B"></div>
+        <div class="mf"><label>Supplier</label><input type="text" id="m-supplier" placeholder="e.g. Demon Tweeks"></div>
+        <div class="mf"><label>Unit Cost (£)</label><input type="number" id="m-cost" placeholder="0.00" step="0.01"></div>
+        <div class="mf"><label>Lead Time (days)</label><input type="number" id="m-lead" placeholder="e.g. 3"></div>
+        <div class="mf full"><label>Notes</label><textarea id="m-notes" placeholder="Any notes, fitment info, last replaced date…"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="tbtn" onclick="closeModal()">Cancel</button>
+      <button class="tbtn teal" onclick="savePart()">Save Part</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+let parts = [];
+let editId = null;
+let partCounter = 0;
+
+const CATEGORIES = ['Brakes','Engine','Suspension','Tyres','Bodywork','Electrical','Safety','Fluids','Tools','Consumables','Other'];
+
+// ── PRELOADED STARTER INVENTORY ──
+const STARTER = [
+  {pn:'BRK-PAD-F01',name:'Front Brake Pads (race spec)',cat:'Brakes',qty:2,reorder:1,cond:'New',loc:'Transporter A1',supplier:'Demon Tweeks',cost:85,lead:3,notes:'Check compound spec against regs'},
+  {pn:'BRK-PAD-R01',name:'Rear Brake Pads (race spec)',cat:'Brakes',qty:2,reorder:1,cond:'New',loc:'Transporter A1',supplier:'Demon Tweeks',cost:72,lead:3,notes:''},
+  {pn:'BRK-DISC-F01',name:'Front Brake Disc',cat:'Brakes',qty:1,reorder:1,cond:'Good',loc:'Transporter A2',supplier:'Alcon',cost:210,lead:5,notes:'Measure thickness at each event'},
+  {pn:'BRK-FLUID-01',name:'Brake Fluid AP600 (500ml)',cat:'Brakes',qty:3,reorder:2,cond:'New',loc:'Fluids Cabinet',supplier:'Demon Tweeks',cost:18,lead:2,notes:'Sealed until use'},
+  {pn:'ENG-OIL-01',name:'Engine Oil 10W-60 (1L)',cat:'Engine',qty:4,reorder:3,cond:'New',loc:'Fluids Cabinet',supplier:'Millers Oils',cost:22,lead:2,notes:'Correct spec per engine regs'},
+  {pn:'ENG-COOLANT-01',name:'Coolant Concentrate (1L)',cat:'Engine',qty:2,reorder:2,cond:'New',loc:'Fluids Cabinet',supplier:'OEM',cost:14,lead:3,notes:'Premix 50/50 before use'},
+  {pn:'ENG-FILTER-01',name:'Oil Filter',cat:'Engine',qty:2,reorder:1,cond:'New',loc:'Workshop Shelf 3',supplier:'Demon Tweeks',cost:12,lead:2,notes:''},
+  {pn:'SUS-ROSEJNT-01',name:'Rose Joint M10 (pair)',cat:'Suspension',qty:4,reorder:2,cond:'New',loc:'Workshop Shelf 2',supplier:'Merlin Motorsport',cost:28,lead:4,notes:'Check thread engagement at each event'},
+  {pn:'SUS-TRACKROD-01',name:'Track Rod End',cat:'Suspension',qty:2,reorder:1,cond:'Good',loc:'Workshop Shelf 2',supplier:'Merlin Motorsport',cost:45,lead:4,notes:''},
+  {pn:'WHL-NUT-01',name:'Wheel Nuts (set of 20)',cat:'Suspension',qty:2,reorder:1,cond:'New',loc:'Transporter B1',supplier:'OEM',cost:15,lead:1,notes:'Replace any showing thread damage'},
+  {pn:'TYR-VALVE-01',name:'Valve Stems (pack of 10)',cat:'Tyres',qty:1,reorder:1,cond:'New',loc:'Transporter B2',supplier:'Demon Tweeks',cost:6,lead:1,notes:''},
+  {pn:'ELC-FUSE-01',name:'Fuse Assortment (10A-30A)',cat:'Electrical',qty:2,reorder:1,cond:'New',loc:'Transporter C1',supplier:'Merlin Motorsport',cost:8,lead:1,notes:''},
+  {pn:'ELC-BATTERY-01',name:'Battery (race spec)',cat:'Electrical',qty:1,reorder:1,cond:'Good',loc:'Workshop Shelf 4',supplier:'Merlin Motorsport',cost:145,lead:3,notes:'Check charge monthly'},
+  {pn:'SAF-TIE-01',name:'Cable Ties Assorted (pack)',cat:'Consumables',qty:3,reorder:2,cond:'New',loc:'Transporter C2',supplier:'Toolstation',cost:4,lead:1,notes:''},
+  {pn:'SAF-TAPE-01',name:'Gaffer Tape (roll)',cat:'Consumables',qty:4,reorder:2,cond:'New',loc:'Transporter C2',supplier:'Toolstation',cost:5,lead:1,notes:''},
+  {pn:'FLUID-FUEL-01',name:'Fuel (circuit approved)',cat:'Fluids',qty:0,reorder:20,cond:'New',loc:'Purchase on-event',supplier:'Circuit/Supplier',cost:2,lead:0,notes:'Quantity in litres — purchase per event'},
+  {pn:'BDY-NOSECONE-01',name:'Spare Nosecone',cat:'Bodywork',qty:1,reorder:1,cond:'Good',loc:'Workshop Rack 1',supplier:'Team / Manufacturer',cost:350,lead:14,notes:'Check for cracks after every event'},
+  {pn:'CONS-SAFETYPIN-01',name:'Safety Wire Roll (30m)',cat:'Consumables',qty:2,reorder:1,cond:'New',loc:'Workshop Shelf 1',supplier:'Merlin Motorsport',cost:9,lead:1,notes:''},
+];
+
+function initParts(){
+  STARTER.forEach(p=>{
+    partCounter++;
+    parts.push({id:'p'+partCounter,...p});
+  });
+}
+
+// ═══════════════════════════════════════════
+//  STOCK STATUS
+// ═══════════════════════════════════════════
+function stockStatus(p){
+  if(p.qty===0)return'out';
+  if(p.qty<=p.reorder)return'low';
+  return'ok';
+}
+
+// ═══════════════════════════════════════════
+//  STATS
+// ═══════════════════════════════════════════
+function renderStats(){
+  const total=parts.length;
+  const ok=parts.filter(p=>stockStatus(p)==='ok').length;
+  const low=parts.filter(p=>stockStatus(p)==='low').length;
+  const out=parts.filter(p=>stockStatus(p)==='out').length;
+  const totalVal=parts.reduce((a,p)=>a+(p.cost||0)*(p.qty||0),0);
+  const cats=new Set(parts.map(p=>p.cat)).size;
+  document.getElementById('statsRow').innerHTML=`
+    <div class="stat-card"><div class="sc-val v-teal">${total}</div><div class="sc-lbl">Total Parts</div></div>
+    <div class="stat-card"><div class="sc-val v-green">${ok}</div><div class="sc-lbl">In Stock</div></div>
+    <div class="stat-card"><div class="sc-val v-amber">${low}</div><div class="sc-lbl">Low Stock</div></div>
+    <div class="stat-card"><div class="sc-val v-red">${out}</div><div class="sc-lbl">Out of Stock</div></div>
+    <div class="stat-card"><div class="sc-val v-blue">${cats}</div><div class="sc-lbl">Categories</div></div>
+    <div class="stat-card"><div class="sc-val v-dim" style="font-size:18px;">£${totalVal.toLocaleString('en-GB',{minimumFractionDigits:0,maximumFractionDigits:0})}</div><div class="sc-lbl">Stock Value</div></div>
+  `;
+}
+
+// ═══════════════════════════════════════════
+//  RENDER TABLE
+// ═══════════════════════════════════════════
+function renderTable(){
+  const q=(document.getElementById('searchInput').value||'').toLowerCase();
+  const catF=document.getElementById('catFilter').value;
+  const stockF=document.getElementById('stockFilter').value;
+  const sortF=document.getElementById('sortField').value;
+
+  let filtered=parts.filter(p=>{
+    if(catF&&p.cat!==catF)return false;
+    if(stockF&&stockStatus(p)!==stockF)return false;
+    if(q&&!((p.name||'').toLowerCase().includes(q)||(p.pn||'').toLowerCase().includes(q)||(p.loc||'').toLowerCase().includes(q)||(p.supplier||'').toLowerCase().includes(q)))return false;
+    return true;
+  });
+
+  filtered.sort((a,b)=>{
+    if(sortF==='qty')return(b.qty||0)-(a.qty||0);
+    if(sortF==='category')return(a.cat||'').localeCompare(b.cat||'');
+    if(sortF==='partNum')return(a.pn||'').localeCompare(b.pn||'');
+    if(sortF==='location')return(a.loc||'').localeCompare(b.loc||'');
+    return(a.name||'').localeCompare(b.name||'');
+  });
+
+  // Low stock banner
+  const lowItems=parts.filter(p=>stockStatus(p)==='low'||stockStatus(p)==='out');
+  const banner=document.getElementById('lowStockBanner');
+  if(lowItems.length>0){
+    banner.innerHTML=`<div class="low-stock-banner"><div class="lsb-icon">⚠️</div><div class="lsb-text"><strong>${lowItems.length} item${lowItems.length!==1?'s':''} need attention:</strong> ${lowItems.map(p=>`<span style="color:${stockStatus(p)==='out'?'var(--red)':'var(--amber)'}">${p.name}</span>`).join(' · ')}</div></div>`;
+  }else{banner.innerHTML='';}
+
+  const tbody=document.getElementById('invBody');
+  if(!filtered.length){
+    tbody.innerHTML=`<tr><td colspan="9" style="text-align:center;padding:30px;font-family:var(--fm);font-size:12px;color:var(--muted);">No parts found — adjust filters or add a new part.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML=filtered.map(p=>{
+    const st=stockStatus(p);
+    const catCls='cat-'+(p.cat||'other').toLowerCase();
+    const condCls={'New':'cb-new','Good':'cb-good','Usable':'cb-usable','Worn':'cb-worn'}[p.cond]||'cb-good';
+    const qtyColor=st==='ok'?'qty-ok':st==='low'?'qty-low':'qty-out';
+    const spCls=st==='ok'?'sp-ok':st==='low'?'sp-low':'sp-out';
+    const spLabel=st==='ok'?'● In Stock':st==='low'?'▲ Low':' ✕ Out';
+    return`<tr class="stock-${st}" id="row-${p.id}">
+      <td><div class="cell-pn">${p.pn||'—'}</div></td>
+      <td><div class="cell-name">${p.name}</div>${p.notes?`<div style="font-size:11px;color:var(--dim);margin-top:2px;">${p.notes}</div>`:''}</td>
+      <td><span class="cat-badge ${catCls}">${p.cat}</span></td>
+      <td>
+        <div class="qty-controls">
+          <button class="qty-btn" onclick="adjustQty('${p.id}',-1)">−</button>
+          <span class="qty-num ${qtyColor}">${p.qty}</span>
+          <button class="qty-btn" onclick="adjustQty('${p.id}',1)">+</button>
+        </div>
+        <div style="font-family:var(--fm);font-size:9px;color:var(--muted);margin-top:2px;">Reorder @ ${p.reorder}</div>
+      </td>
+      <td><span class="stock-pill ${spCls}">${spLabel}</span></td>
+      <td><span class="cond-badge ${condCls}">${p.cond}</span></td>
+      <td><div class="cell-loc">${p.loc||'—'}</div>${p.supplier?`<div style="font-family:var(--fm);font-size:9px;color:var(--muted);margin-top:1px;">${p.supplier}</div>`:''}</td>
+      <td><div class="cell-val">${p.cost?'£'+Number(p.cost).toFixed(2):'—'}</div>${p.lead?`<div style="font-family:var(--fm);font-size:9px;color:var(--muted);margin-top:1px;">${p.lead}d lead</div>`:''}</td>
+      <td style="white-space:nowrap;">
+        <button class="action-btn action-edit" onclick="openModal('${p.id}')">✎</button>
+        <button class="action-btn" onclick="deletePart('${p.id}')">✕</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  renderStats();
+}
+
+// ═══════════════════════════════════════════
+//  QTY ADJUST
+// ═══════════════════════════════════════════
+function adjustQty(id,delta){
+  const p=parts.find(x=>x.id===id);
+  if(!p)return;
+  p.qty=Math.max(0,(p.qty||0)+delta);
+  renderTable();
+}
+
+// ═══════════════════════════════════════════
+//  MODAL
+// ═══════════════════════════════════════════
+function openModal(id=null){
+  editId=id;
+  document.getElementById('modalBg').style.display='flex';
+  document.getElementById('modalTitle').innerHTML=id?'EDIT <em>PART</em>':'ADD <em>PART</em>';
+  const p=id?parts.find(x=>x.id===id):{};
+  document.getElementById('m-pn').value=p.pn||'';
+  document.getElementById('m-name').value=p.name||'';
+  document.getElementById('m-cat').value=p.cat||'Brakes';
+  document.getElementById('m-qty').value=p.qty??'';
+  document.getElementById('m-reorder').value=p.reorder??'';
+  document.getElementById('m-cond').value=p.cond||'New';
+  document.getElementById('m-loc').value=p.loc||'';
+  document.getElementById('m-supplier').value=p.supplier||'';
+  document.getElementById('m-cost').value=p.cost||'';
+  document.getElementById('m-lead').value=p.lead||'';
+  document.getElementById('m-notes').value=p.notes||'';
+  setTimeout(()=>document.getElementById('m-name').focus(),50);
+}
+function closeModal(){document.getElementById('modalBg').style.display='none';editId=null;}
+function closeModalBg(e){if(e.target===document.getElementById('modalBg'))closeModal();}
+
+function savePart(){
+  const name=document.getElementById('m-name').value.trim();
+  if(!name){alert('Part name is required.');return;}
+  const data={
+    pn:document.getElementById('m-pn').value.trim()||('PART-'+String(partCounter+1).padStart(3,'0')),
+    name,
+    cat:document.getElementById('m-cat').value,
+    qty:parseInt(document.getElementById('m-qty').value)||0,
+    reorder:parseInt(document.getElementById('m-reorder').value)||0,
+    cond:document.getElementById('m-cond').value,
+    loc:document.getElementById('m-loc').value.trim(),
+    supplier:document.getElementById('m-supplier').value.trim(),
+    cost:parseFloat(document.getElementById('m-cost').value)||0,
+    lead:parseInt(document.getElementById('m-lead').value)||0,
+    notes:document.getElementById('m-notes').value.trim(),
+  };
+  if(editId){
+    const idx=parts.findIndex(x=>x.id===editId);
+    if(idx>=0)parts[idx]={...parts[idx],...data};
+  }else{
+    partCounter++;
+    parts.push({id:'p'+partCounter,...data});
+  }
+  closeModal();
+  renderTable();
+}
+
+function deletePart(id){
+  if(!confirm('Remove this part from inventory?'))return;
+  parts=parts.filter(p=>p.id!==id);
+  renderTable();
+}
+
+// ═══════════════════════════════════════════
+//  CSV EXPORT
+// ═══════════════════════════════════════════
+function exportCSV(){
+  const rows=[['Part Number','Name','Category','Qty','Reorder Level','Status','Condition','Location','Supplier','Unit Cost','Lead Time (days)','Notes']];
+  parts.forEach(p=>rows.push([p.pn||'',p.name,p.cat,p.qty,p.reorder,stockStatus(p),p.cond,p.loc||'',p.supplier||'',p.cost||'',p.lead||'',p.notes||'']));
+  const csv=rows.map(r=>r.map(v=>'"'+(String(v||'').replace(/"/g,'""'))+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='Parts_Inventory_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+}
+
+// ═══════════════════════════════════════════
+//  PDF
+// ═══════════════════════════════════════════
+function generatePDF(){
+  const btn=document.getElementById('pdfBtn');
+  btn.textContent='⏳ Generating…';btn.disabled=true;
+  setTimeout(()=>{
+    try{
+      const{jsPDF}=window.jspdf;
+      const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+      const PW=297,PH=210,ML=12,MR=12,CW=PW-ML-MR;
+      let y=14,pg=1;
+      const ev={team:document.getElementById('f-team').value,season:document.getElementById('f-season').value,date:document.getElementById('f-date').value,resp:document.getElementById('f-resp').value};
+      const TEAL=[0,200,160],TEAL2=[0,168,130];
+      const INK=[15,17,23],DARK=[25,29,39],MID=[90,110,138],DIM=[61,77,101];
+      const RULE=[37,44,60],TXT=[208,220,240],WHITE=[255,255,255],BG=[20,23,31];
+      const GREEN=[34,197,94],RED=[239,68,68],AMBER=[245,158,11],BLUE=[96,165,250];
+
+      function hdr(){doc.setFillColor(...INK);doc.rect(0,0,PW,10,'F');doc.setFillColor(...TEAL2);doc.rect(0,0,PW,2,'F');doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...DIM);doc.text('PARTS & SPARES INVENTORY  |  '+(ev.team||'—')+'  |  Season: '+(ev.season||'—'),ML,7);doc.setTextColor(...TEAL2);doc.text('Pg '+pg,PW-MR,7,{align:'right'});y=15;}
+      function ftr(){doc.setFillColor(...INK);doc.rect(0,PH-8,PW,8,'F');doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...RULE);doc.text('Level 3 Motorsport — Parts & Spares Inventory Tracker',ML,PH-3);doc.text(new Date().toLocaleDateString('en-GB'),PW-MR,PH-3,{align:'right'});}
+      function np(n){if(y+n>PH-12){ftr();doc.addPage();pg++;hdr();}}
+
+      // COVER
+      doc.setFillColor(...INK);doc.rect(0,0,PW,PH,'F');doc.setFillColor(...TEAL2);doc.rect(0,0,PW,3,'F');doc.setFillColor(...DARK);doc.rect(0,3,PW,PH-3,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...TEAL);doc.text('LEVEL 3 MOTORSPORT',ML,40);
+      doc.setFontSize(38);doc.setTextColor(255,255,255);doc.text('PARTS & SPARES',ML,68);doc.setTextColor(...TEAL);doc.text('INVENTORY',ML,86);
+      doc.setFontSize(9);doc.setTextColor(...MID);doc.setFont('helvetica','normal');doc.text(parts.length+' parts tracked  ·  '+parts.filter(p=>stockStatus(p)==='low'||stockStatus(p)==='out').length+' items need attention',ML,98);
+      // stats
+      const stats=[[parts.length,'Total Parts',TEAL],[parts.filter(p=>stockStatus(p)==='ok').length,'In Stock',GREEN],[parts.filter(p=>stockStatus(p)==='low').length,'Low Stock',AMBER],[parts.filter(p=>stockStatus(p)==='out').length,'Out of Stock',RED]];
+      const sw=CW/4;
+      stats.forEach(([v,l,c],i)=>{const sx=ML+i*sw;doc.setFillColor(18,22,34);doc.rect(sx,115,sw-4,20,'F');doc.setFont('helvetica','bold');doc.setFontSize(20);doc.setTextColor(...c);doc.text(String(v),sx+sw/2-2,128,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(l,sx+sw/2-2,133,{align:'center'});});
+      // details
+      const df=[['Team / Car',ev.team],['Season',ev.season],['Last Updated',ev.date],['Responsible',ev.resp]];df.forEach(([l,v],i)=>{const sx=ML+i*sw;doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...DIM);doc.text(l,sx,148);doc.setFont('helvetica','bold');doc.setTextColor(...TXT);doc.text(v||'—',sx,153);});
+      ftr();
+
+      // LOW STOCK PAGE
+      const lowParts=parts.filter(p=>stockStatus(p)!=='ok');
+      if(lowParts.length){
+        doc.addPage();pg++;hdr();
+        doc.setFillColor(...DARK);doc.rect(ML,y,CW,11,'F');doc.setFillColor(220,38,38);doc.rect(ML,y,3,11,'F');
+        doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(239,68,68);doc.text('⚠ ITEMS REQUIRING ATTENTION ('+lowParts.length+')',ML+6,y+7.5);y+=14;
+        doc.autoTable({startY:y,head:[['Part No.','Part Name','Category','Qty','Reorder','Status','Location','Supplier','Lead Time']],
+          body:lowParts.map(p=>[p.pn||'—',p.name,p.cat,String(p.qty),String(p.reorder),stockStatus(p)==='out'?'OUT OF STOCK':'LOW STOCK',p.loc||'—',p.supplier||'—',(p.lead?p.lead+'d':'—')]),
+          margin:{left:ML,right:MR},tableWidth:CW,
+          styles:{fontSize:7.5,cellPadding:2.5,textColor:TXT,lineColor:RULE,lineWidth:0.1},
+          headStyles:{fillColor:INK,textColor:TEAL,fontStyle:'bold',fontSize:7},
+          columnStyles:{5:{textColor:RED,fontStyle:'bold'}},
+          alternateRowStyles:{fillColor:[16,19,27]},
+        });
+        y=doc.lastAutoTable.finalY+6;ftr();
+      }
+
+      // FULL INVENTORY BY CATEGORY
+      CATEGORIES.forEach(cat=>{
+        const catParts=parts.filter(p=>p.cat===cat);
+        if(!catParts.length)return;
+        doc.addPage();pg++;hdr();
+        doc.setFillColor(...DARK);doc.rect(ML,y,CW,11,'F');doc.setFillColor(...TEAL2);doc.rect(ML,y,3,11,'F');
+        doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...TEAL);doc.text(cat.toUpperCase()+' ('+catParts.length+')',ML+6,y+7.5);y+=14;
+        doc.autoTable({startY:y,head:[['Part No.','Part Name','Qty','Reorder','Status','Condition','Location','Unit Cost','Notes']],
+          body:catParts.map(p=>{const st=stockStatus(p);return[p.pn||'—',p.name,{content:String(p.qty),styles:{textColor:st==='ok'?GREEN:st==='low'?AMBER:RED,fontStyle:'bold'}},String(p.reorder),st==='ok'?'OK':st==='low'?'LOW':'OUT',p.cond,p.loc||'—',p.cost?'£'+Number(p.cost).toFixed(2):'—',p.notes||''];}),
+          margin:{left:ML,right:MR},tableWidth:CW,
+          styles:{fontSize:7.5,cellPadding:2.5,textColor:TXT,lineColor:RULE,lineWidth:0.1,overflow:'linebreak'},
+          headStyles:{fillColor:INK,textColor:TEAL2,fontStyle:'bold',fontSize:7},
+          columnStyles:{0:{cellWidth:24},1:{},2:{cellWidth:12,halign:'center'},3:{cellWidth:16,halign:'center'},4:{cellWidth:16,halign:'center'},5:{cellWidth:18},6:{},7:{cellWidth:20,halign:'right'},8:{cellWidth:40}},
+          alternateRowStyles:{fillColor:BG},
+        });
+        y=doc.lastAutoTable.finalY+6;ftr();
+      });
+
+      const team=(ev.team||'Inventory').replace(/[^a-z0-9]/gi,'_');const date=ev.date||new Date().toISOString().slice(0,10);
+      doc.save('Parts_Inventory_'+team+'_'+date+'.pdf');
+    }catch(err){alert('PDF error: '+err.message);console.error(err);}
+    btn.textContent='⬇ Export PDF';btn.disabled=false;
+  },60);
+}
+
+// INIT
+initParts();
+document.getElementById('f-date').value=new Date().toISOString().slice(0,10);
+renderTable();
+</script>
+</body>
+</html>

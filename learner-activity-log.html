@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learner Activity Log — Level 3 Motorsport</title>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&family=Source+Code+Pro:wght@400;500&family=Bebas+Neue&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --bg:#F4F6FA;--surface:#FFFFFF;--s2:#F8F9FC;--s3:#EFF2F8;--s4:#E6EAF4;
+  --ink:#0D1426;--ink2:#1A2340;--muted:#6B7A99;--dim:#9AA3BC;--rule:#DDE3F0;--rule2:#C5CEDF;
+  --text:#1A2340;--text2:#4A5570;
+  --indigo:#3D52D5;--indigo2:#2D3EAA;--indigo-bg:#EEF1FF;--indigo-pale:#F5F7FF;
+  --green:#15803D;--green2:#16A34A;--green-bg:#DCFCE7;--green-pale:#F0FDF4;
+  --amber:#92400E;--amber2:#D97706;--amber-bg:#FEF3C7;--amber-pale:#FFFBEB;
+  --red:#991B1B;--red2:#DC2626;--red-bg:#FEE2E2;--red-pale:#FFF5F5;
+  --purple:#5B21B6;--purple2:#7C3AED;--purple-bg:#EDE9FE;
+  --fh:'Lato',sans-serif;--fm:'Source Code Pro',monospace;--fd:'Bebas Neue',cursive;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--fh);min-height:100vh;}
+
+/* TOPBAR */
+.topbar{height:54px;background:var(--ink);display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;z-index:300;box-shadow:0 2px 12px rgba(0,0,0,0.3);}
+.tb-left{display:flex;align-items:center;gap:12px;}
+.tb-badge{background:var(--indigo);color:#fff;font-family:var(--fm);font-size:10px;letter-spacing:1px;padding:4px 9px;border-radius:3px;}
+.tb-brand{font-family:var(--fd);font-size:20px;letter-spacing:2px;color:#fff;}
+.tb-brand em{color:#A5B4FC;font-style:normal;}
+.tb-sep{width:1px;height:16px;background:#2A3050;}
+.tb-sub{font-family:var(--fm);font-size:10px;letter-spacing:1.5px;color:#555;text-transform:uppercase;}
+.tb-right{display:flex;align-items:center;gap:8px;}
+.tbtn{padding:7px 13px;border-radius:4px;font-family:var(--fm);font-size:10px;letter-spacing:0.5px;cursor:pointer;transition:all 0.12s;border:1px solid transparent;display:flex;align-items:center;gap:5px;}
+.tbtn.ghost{background:transparent;border-color:#2A3050;color:#888;}
+.tbtn.ghost:hover{border-color:#444;color:#fff;}
+.tbtn.indigo{background:var(--indigo2);border-color:var(--indigo);color:#fff;font-weight:700;}
+.tbtn.indigo:hover{background:var(--indigo);}
+.tbtn.green{background:var(--green2);border-color:var(--green2);color:#fff;font-weight:700;}
+.tbtn.green:hover{background:#18B855;}
+
+/* LEARNER HEADER */
+.learner-header{background:var(--ink2);border-bottom:3px solid var(--indigo);padding:18px 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;position:relative;overflow:hidden;}
+.learner-header::after{content:'PORTFOLIO';position:absolute;right:-10px;top:-10px;font-family:var(--fd);font-size:110px;color:rgba(255,255,255,0.02);pointer-events:none;}
+.lh-left{}
+.lh-kicker{font-family:var(--fm);font-size:9px;letter-spacing:3px;color:#A5B4FC;margin-bottom:4px;text-transform:uppercase;}
+.lh-title{font-family:var(--fd);font-size:clamp(24px,3vw,36px);letter-spacing:2px;color:#fff;line-height:1;}
+.lh-title em{color:#A5B4FC;font-style:normal;}
+.lh-fields{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;}
+.lf{display:flex;flex-direction:column;gap:3px;}
+.lf label{font-family:var(--fm);font-size:9px;letter-spacing:1.5px;color:#555;text-transform:uppercase;}
+.lf input,.lf select{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:3px;padding:6px 10px;color:#fff;font-family:var(--fh);font-size:13px;outline:none;transition:border-color 0.12s;min-width:130px;}
+.lf input:focus,.lf select:focus{border-color:#A5B4FC;}
+.lf select option{background:var(--ink2);}
+
+/* PROGRESS BAR */
+.progress-banner{background:var(--surface);border-bottom:1px solid var(--rule);padding:12px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.pb-label{font-family:var(--fm);font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;white-space:nowrap;}
+.pb-bar-wrap{flex:1;min-width:160px;}
+.pb-bar{height:8px;background:var(--s3);border-radius:4px;overflow:hidden;}
+.pb-fill{height:100%;background:linear-gradient(90deg,var(--indigo2),var(--indigo));border-radius:4px;transition:width 0.4s ease;}
+.pb-pct{font-family:var(--fm);font-size:12px;color:var(--indigo);font-weight:600;white-space:nowrap;}
+.pb-stats{display:flex;gap:12px;flex-wrap:wrap;}
+.pb-stat{font-family:var(--fm);font-size:10px;color:var(--muted);}
+.pb-stat strong{color:var(--text);}
+
+/* LAYOUT */
+.app{display:flex;min-height:calc(100vh - 54px);}
+
+/* SIDEBAR */
+.sidebar{width:260px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--rule);position:sticky;top:54px;height:calc(100vh - 54px);overflow-y:auto;display:flex;flex-direction:column;}
+.sb-hdr{padding:12px 14px 8px;border-bottom:1px solid var(--rule);flex-shrink:0;}
+.sb-hdr-title{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--indigo);text-transform:uppercase;margin-bottom:6px;}
+.add-entry-btn{width:100%;padding:9px;background:var(--indigo-bg);border:1.5px dashed rgba(61,82,213,0.3);border-radius:4px;color:var(--indigo);font-family:var(--fm);font-size:10px;cursor:pointer;letter-spacing:1px;transition:all 0.15s;font-weight:600;}
+.add-entry-btn:hover{background:var(--indigo-pale);border-color:var(--indigo);}
+.entry-list{flex:1;overflow-y:auto;padding:6px;}
+.entry-item{padding:10px 12px;border-radius:6px;cursor:pointer;margin-bottom:4px;border:1px solid transparent;transition:all 0.12s;position:relative;}
+.entry-item:hover{background:var(--s2);border-color:var(--rule);}
+.entry-item.active{background:var(--indigo-pale);border-color:rgba(61,82,213,0.25);}
+.ei-date{font-family:var(--fm);font-size:9px;color:var(--dim);margin-bottom:2px;}
+.ei-title{font-weight:700;font-size:13px;color:var(--text2);}
+.entry-item.active .ei-title{color:var(--indigo);}
+.ei-meta{font-family:var(--fm);font-size:9px;color:var(--dim);margin-top:2px;}
+.ei-status{margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;}
+.status-dot{width:7px;height:7px;border-radius:50%;display:inline-block;}
+.sd-signed{background:var(--green2);}
+.sd-pending{background:var(--amber2);}
+.sd-draft{background:var(--dim);}
+.ei-del{position:absolute;right:8px;top:8px;background:transparent;border:none;color:transparent;cursor:pointer;font-size:11px;}
+.entry-item:hover .ei-del{color:var(--dim);}
+.ei-del:hover{color:var(--red2)!important;}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;background:var(--bg);}
+
+/* EMPTY STATE */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:400px;gap:12px;color:var(--muted);padding:40px;}
+.empty-state .icon{font-size:48px;opacity:0.3;}
+.empty-state h2{font-size:20px;font-weight:700;color:var(--dim);}
+.empty-state p{font-size:13px;text-align:center;color:var(--muted);line-height:1.6;}
+
+/* ENTRY EDITOR */
+.entry-editor{padding:0 0 60px;animation:fadeUp 0.18s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:translateY(0);}}
+
+.ee-header{background:var(--surface);border-bottom:1px solid var(--rule);padding:16px 22px;position:sticky;top:0;z-index:10;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.eeh-left .kicker{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--indigo);margin-bottom:3px;text-transform:uppercase;}
+.eeh-left .title{font-family:var(--fd);font-size:24px;letter-spacing:2px;color:var(--ink);}
+.eeh-right{display:flex;gap:8px;flex-wrap:wrap;}
+.status-badge{font-family:var(--fm);font-size:10px;padding:5px 10px;border-radius:3px;font-weight:600;letter-spacing:1px;}
+.sb-draft{background:var(--s3);color:var(--muted);}
+.sb-pending{background:var(--amber-bg);color:var(--amber2);}
+.sb-signed{background:var(--green-bg);color:var(--green2);}
+
+/* CARD SECTIONS */
+.ee-section{margin:16px 22px 0;}
+.sec-card{background:var(--surface);border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-bottom:12px;}
+.sc-hdr{background:var(--s2);padding:10px 16px;border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:8px;}
+.sc-hdr-icon{font-size:14px;}
+.sc-hdr-title{font-family:var(--fm);font-size:10px;letter-spacing:1.5px;color:var(--indigo);text-transform:uppercase;font-weight:600;}
+.sc-hdr-badge{margin-left:auto;font-family:var(--fm);font-size:9px;color:var(--dim);}
+.sc-body{padding:14px 16px;}
+
+/* FIELD LAYOUTS */
+.field-row{display:grid;gap:10px;margin-bottom:10px;}
+.field-row.col2{grid-template-columns:1fr 1fr;}
+.field-row.col3{grid-template-columns:1fr 1fr 1fr;}
+.field-row.col4{grid-template-columns:1fr 1fr 1fr 1fr;}
+.field-row:last-child{margin-bottom:0;}
+.ff{display:flex;flex-direction:column;gap:4px;}
+.ff label{font-family:var(--fm);font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;}
+.ff input,.ff select,.ff textarea{background:var(--s3);border:1px solid var(--rule2);border-radius:4px;padding:8px 10px;color:var(--text);font-family:var(--fh);font-size:13px;outline:none;width:100%;transition:border-color 0.12s;}
+.ff input:focus,.ff select:focus,.ff textarea:focus{border-color:var(--indigo);}
+.ff select option{background:var(--surface);}
+.ff textarea{resize:vertical;min-height:70px;line-height:1.5;font-size:12px;}
+.ff.full{grid-column:1/-1;}
+
+/* COMPETENCY TABLE */
+.comp-table{width:100%;border-collapse:collapse;}
+.comp-table th{background:var(--s3);font-family:var(--fm);font-size:9px;letter-spacing:1.2px;text-transform:uppercase;padding:8px 12px;text-align:left;color:var(--muted);border-bottom:1px solid var(--rule);}
+.comp-table td{padding:8px 12px;border-bottom:1px solid var(--rule);vertical-align:middle;}
+.comp-table tr:last-child td{border-bottom:none;}
+.comp-table tr:hover td{background:var(--s2);}
+.comp-ref{font-family:var(--fm);font-size:10px;color:var(--indigo);}
+.comp-text{font-size:13px;color:var(--text2);line-height:1.35;}
+.comp-unit{font-family:var(--fm);font-size:9px;color:var(--dim);margin-top:1px;}
+
+/* RATING BUTTONS */
+.rating-btns{display:flex;gap:4px;}
+.rb{padding:4px 10px;border-radius:3px;border:1px solid var(--rule2);background:var(--s3);font-family:var(--fm);font-size:9px;cursor:pointer;transition:all 0.12s;color:var(--muted);font-weight:600;white-space:nowrap;}
+.rb:hover{border-color:var(--rule);}
+.rb-not.active{background:var(--red-bg);border-color:var(--red2);color:var(--red2);}
+.rb-dev.active{background:var(--amber-bg);border-color:var(--amber2);color:var(--amber2);}
+.rb-comp.active{background:var(--indigo-bg);border-color:var(--indigo);color:var(--indigo);}
+.rb-exc.active{background:var(--green-bg);border-color:var(--green2);color:var(--green2);}
+
+/* EVIDENCE BOX */
+.evidence-box{background:var(--s3);border:1px solid var(--rule2);border-radius:4px;padding:8px 10px;font-size:12px;color:var(--text2);line-height:1.5;min-height:50px;}
+.evidence-input{width:100%;background:transparent;border:none;color:var(--text);font-family:var(--fh);font-size:12px;outline:none;resize:none;line-height:1.5;min-height:48px;}
+.evidence-input::placeholder{color:var(--dim);font-style:italic;}
+
+/* SIGN OFF */
+.signoff-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.so-box{background:var(--s2);border:1px solid var(--rule);border-radius:6px;padding:14px;}
+.so-title{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--indigo);text-transform:uppercase;margin-bottom:10px;}
+.so-declaration{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:10px;font-style:italic;}
+.so-fields{display:flex;flex-direction:column;gap:7px;}
+.so-fields label{font-family:var(--fm);font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;}
+.so-fields input{background:var(--surface);border:1px solid var(--rule2);border-radius:3px;padding:7px 10px;color:var(--text);font-family:var(--fh);font-size:13px;outline:none;width:100%;}
+.so-fields input:focus{border-color:var(--indigo);}
+
+/* OVERALL PROGRESS */
+.progress-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+.pg-card{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:12px;text-align:center;}
+.pgc-val{font-family:var(--fd);font-size:32px;line-height:1;margin-bottom:2px;}
+.pgc-lbl{font-family:var(--fm);font-size:8px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;}
+.v-indigo{color:var(--indigo);}
+.v-green{color:var(--green2);}
+.v-amber{color:var(--amber2);}
+.v-dim{color:var(--dim);}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--rule2);border-radius:2px;}
+@media(max-width:760px){.sidebar{display:none;}.field-row.col3,.field-row.col4{grid-template-columns:1fr 1fr;}.field-row.col2{grid-template-columns:1fr;}.signoff-grid{grid-template-columns:1fr;}.progress-grid{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="tb-left">
+    <div class="tb-badge">LEVEL 3</div>
+    <div class="tb-brand">LEARNER <em>ACTIVITY LOG</em></div>
+    <div class="tb-sep"></div>
+    <div class="tb-sub">Portfolio Evidence</div>
+  </div>
+  <div class="tb-right">
+    <button class="tbtn indigo" onclick="addEntry()">+ New Entry</button>
+    <button class="tbtn ghost" onclick="generatePDF()" id="pdfBtn">⬇ Export PDF</button>
+  </div>
+</div>
+
+<div class="learner-header">
+  <div class="lh-left">
+    <div class="lh-kicker">Level 3 Motorsport — Learner Portfolio</div>
+    <div class="lh-title">ACTIVITY <em>LOG</em></div>
+  </div>
+  <div class="lh-fields">
+    <div class="lf"><label>Learner Name</label><input type="text" id="f-learner" placeholder="Full name"></div>
+    <div class="lf"><label>Learner ID / ULN</label><input type="text" id="f-uln" placeholder="e.g. 1234567890"></div>
+    <div class="lf"><label>Programme</label><input type="text" id="f-prog" placeholder="e.g. Level 3 Diploma Motorsport"></div>
+    <div class="lf"><label>Tutor / Assessor</label><input type="text" id="f-tutor" placeholder="Name"></div>
+    <div class="lf"><label>Centre / Organisation</label><input type="text" id="f-centre" placeholder="Organisation name"></div>
+    <div class="lf"><label>Start Date</label><input type="date" id="f-start"></div>
+    <div class="lf"><label>Target End Date</label><input type="date" id="f-end"></div>
+  </div>
+</div>
+
+<div class="progress-banner" id="progressBanner"></div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="sb-hdr">
+      <div class="sb-hdr-title">▣ Log Entries</div>
+      <button class="add-entry-btn" onclick="addEntry()">+ NEW ACTIVITY ENTRY</button>
+    </div>
+    <div class="entry-list" id="entryList"></div>
+  </aside>
+  <main class="main" id="mainContent">
+    <div class="empty-state">
+      <div class="icon">📓</div>
+      <h2>No entries yet</h2>
+      <p>Press <strong style="color:var(--indigo)">+ NEW ACTIVITY ENTRY</strong> to begin<br>recording learning activities and evidence.</p>
+    </div>
+  </main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  COMPETENCY UNITS — Level 3 Motorsport
+// ═══════════════════════════════════════════════════════
+const UNITS = [
+  {unit:'U1',title:'Health, Safety & Risk Management',competencies:[
+    {ref:'U1.1',text:'Identify and assess hazards in a motorsport workshop and paddock environment'},
+    {ref:'U1.2',text:'Complete and use a risk assessment for a motorsport activity'},
+    {ref:'U1.3',text:'Apply COSHH regulations when handling fluids and hazardous materials'},
+    {ref:'U1.4',text:'Select and use appropriate PPE for workshop and event tasks'},
+    {ref:'U1.5',text:'Respond correctly to an emergency situation and initiate correct procedure'},
+    {ref:'U1.6',text:'Record and report incidents and near-misses using appropriate documentation'},
+  ]},
+  {unit:'U2',title:'Vehicle Inspection & Pre-Event Preparation',competencies:[
+    {ref:'U2.1',text:'Carry out a structured pre-event vehicle inspection to a written checklist'},
+    {ref:'U2.2',text:'Check and record fluid levels (oil, coolant, brake fluid, fuel) to manufacturer specification'},
+    {ref:'U2.3',text:'Inspect and assess brake system components (pads, discs, lines, fluid, bias)'},
+    {ref:'U2.4',text:'Inspect and assess suspension, steering, and wheel/tyre assembly'},
+    {ref:'U2.5',text:'Carry out torque checks on safety-critical fasteners using calibrated equipment'},
+    {ref:'U2.6',text:'Check safety equipment homologation, expiry dates and condition'},
+    {ref:'U2.7',text:'Prepare vehicle for transport including loading and securing procedures'},
+  ]},
+  {unit:'U3',title:'Scrutineering & Technical Compliance',competencies:[
+    {ref:'U3.1',text:'Interpret technical regulations relevant to a specific motorsport class'},
+    {ref:'U3.2',text:'Carry out a vehicle identity and documentation check'},
+    {ref:'U3.3',text:'Perform a weight and dimensions check against minimum requirements'},
+    {ref:'U3.4',text:'Inspect driver safety equipment against homologation requirements'},
+    {ref:'U3.5',text:'Verify vehicle safety systems (fire suppression, kill switch, roll protection)'},
+    {ref:'U3.6',text:'Complete and issue a formal scrutineering record'},
+  ]},
+  {unit:'U4',title:'Vehicle Setup & Data Analysis',competencies:[
+    {ref:'U4.1',text:'Set and record ride height, camber and toe to a specified target'},
+    {ref:'U4.2',text:'Set and record damper, spring and ARB settings'},
+    {ref:'U4.3',text:'Set and record tyre pressures and document tyre condition'},
+    {ref:'U4.4',text:'Adjust aerodynamic devices (wing angles) and record settings'},
+    {ref:'U4.5',text:'Download and interpret basic data from a data logger (speed, lap time, sector splits)'},
+    {ref:'U4.6',text:'Compare setup data between sessions and identify changes and their effect'},
+    {ref:'U4.7',text:'Prepare a written setup change recommendation based on driver feedback and data'},
+  ]},
+  {unit:'U5',title:'Pit Lane Operations & Event Duties',competencies:[
+    {ref:'U5.1',text:'Carry out duties safely in a live pit lane environment following correct procedures'},
+    {ref:'U5.2',text:'Perform a wheel change to a safe and competent standard within a defined time'},
+    {ref:'U5.3',text:'Carry out a refuelling operation following safety procedures'},
+    {ref:'U5.4',text:'Use pit board signals correctly to communicate with the driver'},
+    {ref:'U5.5',text:'Monitor tyre wear and temperature during a session and report findings'},
+    {ref:'U5.6',text:'Conduct a post-session debrief with the driver and record information'},
+    {ref:'U5.7',text:'Complete a post-event vehicle check and record the condition of the car'},
+  ]},
+  {unit:'U6',title:'Professional Skills & Communication',competencies:[
+    {ref:'U6.1',text:'Communicate effectively with team members, driver and officials'},
+    {ref:'U6.2',text:'Maintain accurate and legible written records across an event'},
+    {ref:'U6.3',text:'Work as part of a team and contribute to team objectives'},
+    {ref:'U6.4',text:'Manage time effectively and complete tasks within event schedule requirements'},
+    {ref:'U6.5',text:'Demonstrate professional attitude and conduct in a motorsport environment'},
+    {ref:'U6.6',text:'Reflect on own performance and identify areas for development'},
+  ]},
+];
+
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+let entries = [];
+let activeId = null;
+let entryCounter = 0;
+
+const ACTIVITY_TYPES = ['Pre-Event Preparation','Scrutineering','Vehicle Setup','Data Analysis','Pit Lane Operations','Post-Event Review','Workshop Task','Driver Debrief','Risk Assessment','Other'];
+const LOCATIONS = ['Workshop','Circuit Paddock','Pit Lane','Transporter','Classroom','On-Track Area','Other'];
+
+function newEntry(){
+  entryCounter++;
+  const e = {
+    id:'e'+Date.now(), num:entryCounter,
+    date:new Date().toISOString().slice(0,10),
+    title:'Activity '+entryCounter,
+    type:'', location:'', event:'', supervisor:'', duration:'',
+    description:'', tasksCompleted:'', challenges:'', learning:'',
+    competencies:{}, // ref → {rating:'', evidence:''}
+    status:'draft',
+    learnerSig:'', learnerDate:'',
+    tutorSig:'', tutorDate:'', tutorComment:'',
+  };
+  UNITS.forEach(u=>u.competencies.forEach(c=>{e.competencies[c.ref]={rating:'',evidence:''};}));
+  return e;
+}
+
+function addEntry(){
+  const e = newEntry();
+  entries.push(e);
+  activeId = e.id;
+  renderSidebar();
+  renderMain();
+}
+
+function delEntry(id){
+  if(!confirm('Delete this activity entry?'))return;
+  entries = entries.filter(e=>e.id!==id);
+  if(activeId===id) activeId = entries.length ? entries[entries.length-1].id : null;
+  renderSidebar();
+  renderMain();
+}
+
+function switchEntry(id){activeId=id;renderSidebar();renderMain();}
+function getEntry(){return entries.find(e=>e.id===activeId);}
+
+// ═══════════════════════════════════════════════════════
+//  STATS
+// ═══════════════════════════════════════════════════════
+function globalStats(){
+  const totalComps = UNITS.reduce((a,u)=>a+u.competencies.length,0);
+  const compSet = {};
+  UNITS.forEach(u=>u.competencies.forEach(c=>{compSet[c.ref]=false;}));
+  entries.forEach(e=>{
+    Object.entries(e.competencies).forEach(([ref,v])=>{
+      if(v.rating==='comp'||v.rating==='exc') compSet[ref]=true;
+    });
+  });
+  const achieved = Object.values(compSet).filter(Boolean).length;
+  const signed = entries.filter(e=>e.status==='signed').length;
+  return{totalComps,achieved,entries:entries.length,signed};
+}
+
+function renderProgressBanner(){
+  const s = globalStats();
+  const pct = s.totalComps>0 ? Math.round((s.achieved/s.totalComps)*100) : 0;
+  document.getElementById('progressBanner').innerHTML=`
+    <span class="pb-label">Portfolio Progress</span>
+    <div class="pb-bar-wrap"><div class="pb-bar"><div class="pb-fill" style="width:${pct}%"></div></div></div>
+    <span class="pb-pct">${pct}%</span>
+    <div class="pb-stats">
+      <span class="pb-stat"><strong>${s.achieved}</strong> / ${s.totalComps} competencies achieved</span>
+      <span class="pb-stat">·</span>
+      <span class="pb-stat"><strong>${s.entries}</strong> log entries</span>
+      <span class="pb-stat">·</span>
+      <span class="pb-stat"><strong>${s.signed}</strong> tutor-signed</span>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  SIDEBAR
+// ═══════════════════════════════════════════════════════
+function renderSidebar(){
+  renderProgressBanner();
+  const el = document.getElementById('entryList');
+  if(!entries.length){
+    el.innerHTML='<div style="padding:14px 10px;font-family:var(--fm);font-size:10px;color:var(--muted);text-align:center;">No entries yet</div>';
+    return;
+  }
+  el.innerHTML = entries.map(e=>{
+    const compCount = Object.values(e.competencies).filter(v=>v.rating==='comp'||v.rating==='exc').length;
+    const totalC = Object.keys(e.competencies).length;
+    const dotCls = e.status==='signed'?'sd-signed':e.status==='pending'?'sd-pending':'sd-draft';
+    return`<div class="entry-item ${e.id===activeId?'active':''}" onclick="switchEntry('${e.id}')">
+      <button class="ei-del" onclick="event.stopPropagation();delEntry('${e.id}')">✕</button>
+      <div class="ei-date">${e.date||'No date'}</div>
+      <div class="ei-title">${e.title||'Untitled'}</div>
+      <div class="ei-meta">${e.type||'Activity'} · ${compCount}/${totalC} comps</div>
+      <div class="ei-status"><span class="status-dot ${dotCls}"></span><span style="font-family:var(--fm);font-size:9px;color:var(--dim);margin-left:3px;">${e.status.charAt(0).toUpperCase()+e.status.slice(1)}</span></div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+//  MAIN
+// ═══════════════════════════════════════════════════════
+function renderMain(){
+  const main = document.getElementById('mainContent');
+  if(!activeId||!entries.length){
+    main.innerHTML='<div class="empty-state"><div class="icon">📓</div><h2>No entries yet</h2><p>Press <strong style="color:var(--indigo)">+ NEW ACTIVITY ENTRY</strong> to begin recording learning activities.</p></div>';
+    return;
+  }
+  const e = getEntry();
+  if(!e){main.innerHTML='<div class="empty-state"><div class="icon">📓</div><h2>Select an entry</h2></div>';return;}
+
+  const sbCls = e.status==='signed'?'sb-signed':e.status==='pending'?'sb-pending':'sb-draft';
+  const sbLabel = e.status==='signed'?'✓ Tutor Signed':e.status==='pending'?'⏳ Awaiting Sign-Off':'● Draft';
+
+  // Competency units
+  const unitTables = UNITS.map(unit=>{
+    const rows = unit.competencies.map(comp=>{
+      const ck = e.competencies[comp.ref]||{};
+      return`<tr id="cr-${e.id}-${comp.ref}">
+        <td style="width:55px;"><div class="comp-ref">${comp.ref}</div></td>
+        <td><div class="comp-text">${comp.text}</div></td>
+        <td style="width:240px;">
+          <div class="rating-btns">
+            <button class="rb rb-not ${ck.rating==='not'?'active':''}" onclick="setRating('${comp.ref}','not')">Not Yet</button>
+            <button class="rb rb-dev ${ck.rating==='dev'?'active':''}" onclick="setRating('${comp.ref}','dev')">Developing</button>
+            <button class="rb rb-comp ${ck.rating==='comp'?'active':''}" onclick="setRating('${comp.ref}','comp')">Competent</button>
+            <button class="rb rb-exc ${ck.rating==='exc'?'active':''}" onclick="setRating('${comp.ref}','exc')">Excellent</button>
+          </div>
+        </td>
+        <td style="width:200px;">
+          <div class="evidence-box"><textarea class="evidence-input" placeholder="Evidence / notes…" onchange="setEvidence('${comp.ref}',this.value)">${ck.evidence||''}</textarea></div>
+        </td>
+      </tr>`;
+    }).join('');
+    const unitDone = unit.competencies.filter(c=>{const ck=e.competencies[c.ref];return ck&&(ck.rating==='comp'||ck.rating==='exc');}).length;
+    return`<div class="sec-card">
+      <div class="sc-hdr">
+        <span class="sc-hdr-icon">📋</span>
+        <span class="sc-hdr-title">${unit.unit} — ${unit.title}</span>
+        <span class="sc-hdr-badge">${unitDone}/${unit.competencies.length} achieved</span>
+      </div>
+      <table class="comp-table">
+        <thead><tr>
+          <th style="width:55px;">Ref</th><th>Competency</th>
+          <th style="width:240px;">Assessment Rating</th>
+          <th style="width:200px;">Evidence / Notes</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  }).join('');
+
+  main.innerHTML=`<div class="entry-editor">
+    <div class="ee-header">
+      <div class="eeh-left">
+        <div class="kicker">Entry ${entries.findIndex(x=>x.id===activeId)+1} of ${entries.length}</div>
+        <div class="title">📓 ${(e.title||'Untitled').toUpperCase()}</div>
+      </div>
+      <div class="eeh-right">
+        <span class="status-badge ${sbCls}">${sbLabel}</span>
+        <button class="tbtn ghost" style="font-size:10px;" onclick="setStatus('draft')">Draft</button>
+        <button class="tbtn" style="background:var(--amber-bg);border-color:var(--amber2);color:var(--amber2);font-size:10px;" onclick="setStatus('pending')">Submit</button>
+        <button class="tbtn green" style="font-size:10px;" onclick="setStatus('signed')">✓ Sign Off</button>
+      </div>
+    </div>
+
+    <div class="ee-section">
+      <!-- Activity Info -->
+      <div class="sec-card">
+        <div class="sc-hdr"><span class="sc-hdr-icon">📋</span><span class="sc-hdr-title">Activity Details</span></div>
+        <div class="sc-body">
+          <div class="field-row col4">
+            <div class="ff full" style="grid-column:span 2;"><label>Activity Title</label><input type="text" value="${e.title||''}" onchange="updateEntry('title',this.value);renderSidebar()"></div>
+            <div class="ff"><label>Date</label><input type="date" value="${e.date||''}" onchange="updateEntry('date',this.value);renderSidebar()"></div>
+            <div class="ff"><label>Duration (hours)</label><input type="text" value="${e.duration||''}" placeholder="e.g. 6" onchange="updateEntry('duration',this.value)"></div>
+          </div>
+          <div class="field-row col3">
+            <div class="ff"><label>Activity Type</label><select onchange="updateEntry('type',this.value)">
+              <option value="" ${!e.type?'selected':''}>— Select —</option>
+              ${ACTIVITY_TYPES.map(t=>`<option value="${t}" ${e.type===t?'selected':''}>${t}</option>`).join('')}
+            </select></div>
+            <div class="ff"><label>Location</label><select onchange="updateEntry('location',this.value)">
+              <option value="" ${!e.location?'selected':''}>— Select —</option>
+              ${LOCATIONS.map(l=>`<option value="${l}" ${e.location===l?'selected':''}>${l}</option>`).join('')}
+            </select></div>
+            <div class="ff"><label>Event / Circuit</label><input type="text" value="${e.event||''}" placeholder="e.g. Brands Hatch" onchange="updateEntry('event',this.value)"></div>
+          </div>
+          <div class="field-row col2">
+            <div class="ff"><label>Supervisor / Tutor on Day</label><input type="text" value="${e.supervisor||''}" placeholder="Name" onchange="updateEntry('supervisor',this.value)"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Activity Record -->
+      <div class="sec-card">
+        <div class="sc-hdr"><span class="sc-hdr-icon">✍️</span><span class="sc-hdr-title">Activity Record</span></div>
+        <div class="sc-body">
+          <div class="field-row">
+            <div class="ff"><label>Description of Activity (what you did, in your own words)</label>
+              <textarea rows="4" placeholder="Describe the activities you carried out during this session. What was the context? What was your role?" onchange="updateEntry('description',this.value)">${e.description||''}</textarea></div>
+          </div>
+          <div class="field-row col2">
+            <div class="ff"><label>Tasks Completed</label>
+              <textarea rows="3" placeholder="List the specific tasks you completed…" onchange="updateEntry('tasksCompleted',this.value)">${e.tasksCompleted||''}</textarea></div>
+            <div class="ff"><label>Challenges Encountered</label>
+              <textarea rows="3" placeholder="What difficulties did you face? How did you address them?" onchange="updateEntry('challenges',this.value)">${e.challenges||''}</textarea></div>
+          </div>
+          <div class="field-row">
+            <div class="ff"><label>Key Learning Points (reflection — what did you learn or improve?)</label>
+              <textarea rows="3" placeholder="Reflect on what you learned. What would you do differently next time?" onchange="updateEntry('learning',this.value)">${e.learning||''}</textarea></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Competency Assessment -->
+      ${unitTables}
+
+      <!-- Sign Off -->
+      <div class="sec-card">
+        <div class="sc-hdr"><span class="sc-hdr-icon">✅</span><span class="sc-hdr-title">Sign-Off</span></div>
+        <div class="sc-body">
+          <div class="signoff-grid">
+            <div class="so-box">
+              <div class="so-title">Learner Declaration</div>
+              <div class="so-declaration">I confirm that the work recorded in this log entry is my own and accurately reflects the activities I carried out and the learning I achieved.</div>
+              <div class="so-fields">
+                <div><label>Learner Name</label><input type="text" id="sol-name" value="${e.learnerSig||''}" placeholder="Full name" onchange="updateEntry('learnerSig',this.value)"></div>
+                <div><label>Date</label><input type="date" id="sol-date" value="${e.learnerDate||''}" onchange="updateEntry('learnerDate',this.value)"></div>
+              </div>
+            </div>
+            <div class="so-box">
+              <div class="so-title">Tutor / Assessor Verification</div>
+              <div class="so-declaration">I confirm that I have reviewed this log entry, observed the learner carrying out the activities described, and that the evidence and ratings recorded are valid.</div>
+              <div class="so-fields">
+                <div><label>Tutor / Assessor Name</label><input type="text" value="${e.tutorSig||''}" placeholder="Full name" onchange="updateEntry('tutorSig',this.value)"></div>
+                <div><label>Date</label><input type="date" value="${e.tutorDate||''}" onchange="updateEntry('tutorDate',this.value)"></div>
+                <div><label>Tutor Comments</label><input type="text" value="${e.tutorComment||''}" placeholder="Feedback or comments…" onchange="updateEntry('tutorComment',this.value)"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  STATE HELPERS
+// ═══════════════════════════════════════════════════════
+function updateEntry(key,val){const e=getEntry();if(e)e[key]=val;}
+function setStatus(s){
+  const e=getEntry();if(!e)return;
+  e.status=s;
+  renderSidebar();
+  // update badge without full re-render
+  const badgeEl=document.querySelector('.status-badge');
+  if(badgeEl){
+    badgeEl.className='status-badge '+(s==='signed'?'sb-signed':s==='pending'?'sb-pending':'sb-draft');
+    badgeEl.textContent=s==='signed'?'✓ Tutor Signed':s==='pending'?'⏳ Awaiting Sign-Off':'● Draft';
+  }
+}
+function setRating(ref,rating){
+  const e=getEntry();if(!e)return;
+  if(!e.competencies[ref])e.competencies[ref]={rating:'',evidence:''};
+  e.competencies[ref].rating = e.competencies[ref].rating===rating?'':rating;
+  // update buttons without full re-render
+  const row=document.getElementById('cr-'+e.id+'-'+ref);
+  if(row){
+    row.querySelectorAll('.rb').forEach(b=>b.classList.remove('active'));
+    if(e.competencies[ref].rating){
+      const map={'not':'rb-not','dev':'rb-dev','comp':'rb-comp','exc':'rb-exc'};
+      const btn=row.querySelector('.'+map[e.competencies[ref].rating]);
+      if(btn)btn.classList.add('active');
+    }
+  }
+  renderSidebar();
+}
+function setEvidence(ref,val){
+  const e=getEntry();if(!e)return;
+  if(!e.competencies[ref])e.competencies[ref]={rating:'',evidence:''};
+  e.competencies[ref].evidence=val;
+}
+
+// ═══════════════════════════════════════════════════════
+//  PDF
+// ═══════════════════════════════════════════════════════
+function generatePDF(){
+  if(!entries.length){alert('No entries to export.');return;}
+  const btn=document.getElementById('pdfBtn');
+  btn.textContent='⏳ Generating…';btn.disabled=true;
+  setTimeout(()=>{
+    try{
+      const{jsPDF}=window.jspdf;
+      const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+      const PW=210,PH=297,ML=13,MR=13,CW=PW-ML-MR;
+      let y=14,pg=1;
+      const lv={learner:document.getElementById('f-learner').value,uln:document.getElementById('f-uln').value,prog:document.getElementById('f-prog').value,tutor:document.getElementById('f-tutor').value,centre:document.getElementById('f-centre').value,start:document.getElementById('f-start').value,end:document.getElementById('f-end').value};
+      const IND=[61,82,213],IND2=[45,62,170];
+      const INK=[13,20,38],DARK=[26,35,64],MID=[107,122,153],DIM=[154,163,188];
+      const RULE=[221,227,240],TXT=[26,35,64],WHITE=[255,255,255],BG=[244,246,250];
+      const GREEN=[21,128,61],RED=[153,27,27],AMBER=[146,64,14],GRN2=[22,163,74],RED2=[220,38,38],AMB2=[217,119,6];
+      const PALE_GREEN=[240,253,244],PALE_RED=[254,242,242],PALE_AMBER=[255,251,235],PALE_IND=[238,241,255];
+
+      function hdr(){doc.setFillColor(...INK);doc.rect(0,0,PW,10,'F');doc.setFillColor(...IND2);doc.rect(0,0,PW,2,'F');doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...DIM);doc.text('LEARNER ACTIVITY LOG  |  '+(lv.learner||'—')+'  |  '+(lv.prog||'—'),ML,7);doc.setTextColor(...IND);doc.text('Pg '+pg,PW-MR,7,{align:'right'});y=15;}
+      function ftr(){doc.setFillColor(...INK);doc.rect(0,PH-8,PW,8,'F');doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...[37,44,72]);doc.text('Level 3 Motorsport — Learner Activity Log & Portfolio',ML,PH-3);doc.text(new Date().toLocaleDateString('en-GB'),PW-MR,PH-3,{align:'right'});}
+      function np(n){if(y+n>PH-12){ftr();doc.addPage();pg++;hdr();}}
+
+      // COVER
+      doc.setFillColor(...INK);doc.rect(0,0,PW,PH,'F');doc.setFillColor(...IND2);doc.rect(0,0,PW,3,'F');doc.setFillColor(...DARK);doc.rect(0,3,PW,PH-3,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...IND);doc.text('LEVEL 3 MOTORSPORT',ML,46);
+      doc.setFontSize(44);doc.setTextColor(255,255,255);doc.text('LEARNER ACTIVITY',ML,76);doc.setTextColor(...IND);doc.text('LOG',ML,98);
+      doc.setFontSize(10);doc.setTextColor(...MID);doc.setFont('helvetica','normal');doc.text('Portfolio evidence — competency assessment and learning records',ML,110);
+      // learner box
+      doc.setFillColor(20,28,52);doc.rect(ML,128,CW,90,'F');doc.setDrawColor(...IND2);doc.setLineWidth(0.4);doc.rect(ML,128,CW,90,'S');doc.setLineWidth(0.1);doc.setFillColor(...IND2);doc.rect(ML,128,CW,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(255,255,255);doc.text('LEARNER DETAILS',ML+4,133.5);
+      const ld=[['Learner Name',lv.learner],['ULN / Learner ID',lv.uln],['Programme',lv.prog],['Tutor / Assessor',lv.tutor],['Centre / Organisation',lv.centre],['Start Date',lv.start],['Target End Date',lv.end]];
+      ld.forEach(([l,v],i)=>{const cx=i<4?ML+4:ML+CW/2+4;const fy=142+(i%4)*12;doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(l,cx,fy);doc.setFont('helvetica','bold');doc.setTextColor(210,220,240);doc.text(v||'—',cx,fy+5);});
+      // stats
+      const gs=globalStats();
+      doc.setFillColor(16,22,42);doc.rect(ML,226,CW,18,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(9);
+      doc.setTextColor(...GRN2);doc.text(gs.entries+' Entries',ML+4,236);
+      doc.setTextColor(...IND);doc.text(gs.achieved+'/'+gs.totalComps+' Competencies',ML+40,236);
+      doc.setTextColor(...AMB2);doc.text(gs.signed+' Signed',ML+110,236);
+      ftr();
+
+      // COMPETENCY OVERVIEW
+      doc.addPage();pg++;hdr();
+      doc.setFillColor(...DARK);doc.rect(ML,y,CW,11,'F');doc.setFillColor(...IND2);doc.rect(ML,y,3,11,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...IND);doc.text('COMPETENCY PROGRESS OVERVIEW',ML+6,y+7.5);y+=14;
+      // Build competency grid — which ones achieved across all entries
+      const compAchieved={};
+      UNITS.forEach(u=>u.competencies.forEach(c=>{compAchieved[c.ref]={rating:'',text:c.text,unit:u.unit};}));
+      entries.forEach(e=>{Object.entries(e.competencies).forEach(([ref,v])=>{if(v.rating&&(!compAchieved[ref].rating||v.rating==='exc'||(v.rating==='comp'&&compAchieved[ref].rating==='dev')||(v.rating==='dev'&&!compAchieved[ref].rating)))compAchieved[ref].rating=v.rating;});});
+      UNITS.forEach(unit=>{
+        np(10);
+        doc.setFillColor(235,238,250);doc.rect(ML,y,CW,8,'F');doc.setFillColor(...IND2);doc.rect(ML,y,2,8,'F');
+        doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...INK);doc.text((unit.unit+' — '+unit.title).toUpperCase(),ML+5,y+5.5);y+=11;
+        unit.competencies.forEach(comp=>{
+          const ck=compAchieved[comp.ref];const lines=doc.splitTextToSize(comp.text,CW-50);const rh=Math.max(8,lines.length*4+2);np(rh+1);
+          let bg=WHITE;const rc=ck.rating;if(rc==='exc')bg=PALE_GREEN;else if(rc==='comp')bg=[240,244,255];else if(rc==='dev')bg=PALE_AMBER;else if(rc==='not')bg=PALE_RED;
+          doc.setFillColor(...bg);doc.rect(ML,y,CW,rh,'F');doc.setDrawColor(...RULE);doc.rect(ML,y,CW,rh,'S');
+          doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...DIM);doc.text(comp.ref,ML+2,y+rh/2+1);
+          doc.setFontSize(7.5);doc.setTextColor(rc?INK[0]:150,rc?INK[1]:150,rc?INK[2]:150);
+          lines.forEach((l,li)=>doc.text(l,ML+20,y+4+li*4));
+          const rLabels={'':'NOT ASSESSED','not':'NOT YET','dev':'DEVELOPING','comp':'COMPETENT','exc':'EXCELLENT'};const rColors={'':'DIM','not':RED2,'dev':AMB2,'comp':IND2,'exc':GRN2};
+          const labelTxt=rLabels[rc||''];const labelColor=rColors[rc||'']||DIM;
+          doc.setFillColor(...bg);doc.rect(ML+CW-32,y+rh/2-3.5,30,7,'F');doc.setFont('helvetica','bold');doc.setFontSize(6);doc.setTextColor(...(typeof labelColor==='string'?DIM:labelColor));
+          doc.text(labelTxt,ML+CW-17,y+rh/2+1,{align:'center'});y+=rh;
+        });y+=3;
+      });
+      ftr();
+
+      // EACH LOG ENTRY
+      entries.forEach(e=>{
+        doc.addPage();pg++;hdr();
+        // Entry banner
+        doc.setFillColor(...DARK);doc.rect(ML,y,CW,12,'F');doc.setFillColor(...IND2);doc.rect(ML,y,3,12,'F');
+        doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...IND);doc.text(('Entry '+e.num+' — '+(e.title||'Untitled')).toUpperCase(),ML+6,y+8.5);
+        const stc=e.status==='signed'?GRN2:e.status==='pending'?AMB2:DIM;
+        doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...stc);doc.text(e.status.toUpperCase(),PW-MR,y+8.5,{align:'right'});y+=15;
+        // Details
+        const di=[['Date',e.date],['Type',e.type],['Location',e.location],['Event',e.event],['Duration',e.duration?e.duration+'h':''],['Supervisor',e.supervisor]].filter(([,v])=>v);
+        if(di.length){const iw=CW/Math.min(di.length,4);di.forEach(([l,v],i)=>{const sx=ML+(i%4)*iw;if(i>0&&i%4===0){y+=10;}doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(l,sx,y+4);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...TXT);doc.text(v||'—',sx,y+9);});y+=13;}
+        // Text fields
+        [{label:'DESCRIPTION',key:'description'},{label:'TASKS COMPLETED',key:'tasksCompleted'},{label:'CHALLENGES',key:'challenges'},{label:'KEY LEARNING POINTS',key:'learning'}].forEach(({label,key})=>{
+          if(!e[key])return;const lines=doc.splitTextToSize(e[key],CW-8);const rh=lines.length*4+10;np(rh+2);
+          doc.setFillColor(...BG);doc.rect(ML,y,CW,rh,'F');doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...IND2);doc.text(label,ML+4,y+6);
+          doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...MID);lines.forEach((l,li)=>doc.text(l,ML+4,y+10+li*4));y+=rh+3;
+        });
+        // Competencies achieved in this entry
+        const achieved=Object.entries(e.competencies).filter(([,v])=>v.rating&&v.rating!=='not');
+        if(achieved.length){
+          np(12);doc.setFillColor(235,238,250);doc.rect(ML,y,CW,8,'F');doc.setFillColor(...IND2);doc.rect(ML,y,2,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...INK);doc.text('COMPETENCY EVIDENCE ('+achieved.length+' assessed)',ML+5,y+5.5);y+=11;
+          achieved.forEach(([ref,v])=>{
+            const comp=UNITS.flatMap(u=>u.competencies).find(c=>c.ref===ref);if(!comp)return;
+            const lines=doc.splitTextToSize(comp.text,CW-55);const rh=Math.max(8,lines.length*4+3);np(rh+1);
+            const rBg={'comp':PALE_IND,'exc':PALE_GREEN,'dev':PALE_AMBER,'not':PALE_RED}[v.rating]||WHITE;
+            doc.setFillColor(...rBg);doc.rect(ML,y,CW,rh,'F');doc.setDrawColor(...RULE);doc.rect(ML,y,CW,rh,'S');
+            doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...DIM);doc.text(ref,ML+2,y+rh/2+1);
+            doc.setFontSize(7.5);doc.setTextColor(...TXT);lines.forEach((l,li)=>doc.text(l,ML+20,y+4+li*4));
+            const rLabel={'comp':'COMPETENT','exc':'EXCELLENT','dev':'DEVELOPING','not':'NOT YET'}[v.rating]||'';
+            const rColor={'comp':IND2,'exc':GRN2,'dev':AMB2,'not':RED2}[v.rating]||DIM;
+            doc.setFont('helvetica','bold');doc.setFontSize(6.5);doc.setTextColor(...rColor);doc.text(rLabel,ML+CW-15,y+rh/2+1,{align:'right'});
+            if(v.evidence){y+=rh;np(4);doc.setFont('helvetica','italic');doc.setFontSize(6.5);doc.setTextColor(...MID);const el2=doc.splitTextToSize('Evidence: '+v.evidence,CW-24);el2.forEach((l,li)=>doc.text(l,ML+20,y+3+li*4));y+=el2.length*4+2;}
+            else y+=rh;
+          });y+=3;
+        }
+        // Sign off
+        if(e.learnerSig||e.tutorSig){
+          np(24);doc.setFillColor(...BG);doc.rect(ML,y,CW,22,'F');doc.setDrawColor(...RULE);doc.rect(ML,y,CW,22,'S');
+          doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...IND2);doc.text('SIGN-OFF',ML+4,y+7);
+          const sf=CW/4;
+          [['Learner',e.learnerSig],['Date',e.learnerDate],['Tutor/Assessor',e.tutorSig],['Tutor Date',e.tutorDate]].forEach(([l,v],i)=>{const sx=ML+4+i*sf;doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(l,sx,y+13);doc.setFont('helvetica','bold');doc.setTextColor(...TXT);doc.text(v||'—',sx,y+18);doc.setDrawColor(...RULE);doc.line(sx,y+20,sx+sf-4,y+20);});
+          if(e.tutorComment){y+=22;np(8);doc.setFont('helvetica','italic');doc.setFontSize(7.5);doc.setTextColor(...MID);doc.text('Tutor Comment: '+e.tutorComment,ML+4,y+5);}
+          y+=6;
+        }
+        ftr();
+      });
+
+      const name=(lv.learner||'Learner').replace(/[^a-z0-9]/gi,'_');const date=new Date().toISOString().slice(0,10);
+      doc.save('Learner_Activity_Log_'+name+'_'+date+'.pdf');
+    }catch(err){alert('PDF error: '+err.message);console.error(err);}
+    btn.textContent='⬇ Export PDF';btn.disabled=false;
+  },80);
+}
+
+// INIT
+renderSidebar();
+renderProgressBanner();
+</script>
+</body>
+</html>

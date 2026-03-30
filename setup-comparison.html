@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Setup Comparison Tool — Level 3 Motorsport</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Bebas+Neue&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --bg:#070B14;--s1:#0D1120;--s2:#111828;--s3:#162030;--s4:#1A2640;
+  --border:#1E2D45;--border2:#263650;--muted:#3D5070;--dim:#5A7090;
+  --text:#C8D8F0;--text2:#8AA0C0;--ink:#020508;
+  --cyan:#00D4FF;--cyan2:#00A8CC;--cyan-dim:rgba(0,212,255,0.08);--cyan-glow:rgba(0,212,255,0.15);
+  --purple:#8B5CF6;--purple-dim:rgba(139,92,246,0.1);
+  --green:#10B981;--green-dim:rgba(16,185,129,0.1);
+  --red:#EF4444;--red-dim:rgba(239,68,68,0.1);
+  --amber:#F59E0B;--amber-dim:rgba(245,158,11,0.1);
+  --changed:#F59E0B;--same:#10B981;--faster:#10B981;--slower:#EF4444;
+  --fh:'Inter',sans-serif;--fm:'JetBrains Mono',monospace;--fd:'Bebas Neue',cursive;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--fh);min-height:100vh;overflow-x:hidden;}
+
+/* TOPBAR */
+.topbar{height:52px;background:var(--s1);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;z-index:300;}
+.tb-left{display:flex;align-items:center;gap:12px;}
+.tb-brand{font-family:var(--fd);font-size:22px;letter-spacing:3px;color:var(--text);}
+.tb-brand em{color:var(--cyan);font-style:normal;}
+.tb-sep{width:1px;height:18px;background:var(--border2);}
+.tb-sub{font-family:var(--fm);font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;}
+.tb-right{display:flex;align-items:center;gap:8px;}
+.tbtn{background:var(--s3);border:1px solid var(--border2);color:var(--text2);padding:7px 13px;border-radius:4px;font-family:var(--fm);font-size:10px;cursor:pointer;letter-spacing:1px;transition:all 0.12s;display:flex;align-items:center;gap:5px;}
+.tbtn:hover{background:var(--s4);border-color:var(--dim);color:var(--text);}
+.tbtn.cyan{background:var(--cyan2);border-color:var(--cyan);color:#000;font-weight:700;}
+.tbtn.cyan:hover{background:var(--cyan);}
+.tbtn.ghost{background:transparent;border-color:var(--border2);color:var(--text2);}
+.tbtn.ghost:hover{border-color:var(--dim);color:var(--text);}
+.ses-count{font-family:var(--fm);font-size:11px;color:var(--cyan);background:var(--cyan-dim);border:1px solid rgba(0,212,255,0.2);padding:4px 10px;border-radius:3px;}
+
+/* EVENT HEADER */
+.event-bar{background:var(--s1);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;position:relative;overflow:hidden;}
+.event-bar::after{content:'DATA';position:absolute;right:-5px;top:-5px;font-family:var(--fd);font-size:110px;color:rgba(0,212,255,0.02);pointer-events:none;}
+.eb-title{font-family:var(--fd);font-size:28px;letter-spacing:3px;color:var(--text);flex:1;min-width:180px;line-height:1;}
+.eb-title em{color:var(--cyan);font-style:normal;}
+.eb-fields{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;}
+.ef{display:flex;flex-direction:column;gap:3px;}
+.ef label{font-family:var(--fm);font-size:9px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;}
+.ef input,.ef select{background:var(--s3);border:1px solid var(--border2);border-radius:3px;padding:6px 9px;color:var(--text);font-family:var(--fh);font-size:12px;outline:none;transition:border-color 0.12s;min-width:120px;}
+.ef input:focus,.ef select:focus{border-color:var(--cyan);}
+.ef select option{background:var(--s2);}
+
+/* MAIN */
+.main{padding:18px 20px 60px;}
+
+/* ADD SESSION BAR */
+.add-bar{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap;}
+.add-bar-title{font-family:var(--fm);font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;}
+.add-ses-btn{display:flex;align-items:center;gap:6px;padding:8px 16px;background:var(--cyan-dim);border:1.5px dashed rgba(0,212,255,0.3);border-radius:5px;cursor:pointer;font-family:var(--fm);font-size:11px;letter-spacing:1px;color:var(--cyan);transition:all 0.15s;font-weight:600;}
+.add-ses-btn:hover{background:var(--cyan-glow);border-color:var(--cyan);}
+
+/* SESSION CARDS ROW */
+.sessions-row{display:grid;gap:10px;margin-bottom:20px;}
+
+/* SESSION CARD */
+.ses-card{background:var(--s1);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:border-color 0.12s;position:relative;}
+.ses-card:hover{border-color:var(--border2);}
+.ses-card.active-ses{border-color:rgba(0,212,255,0.3);}
+.sc-head{background:var(--s2);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+.sc-head-left{display:flex;align-items:center;gap:8px;}
+.sc-num{font-family:var(--fm);font-size:10px;color:var(--muted);}
+.sc-label-input{background:transparent;border:none;color:var(--cyan);font-family:var(--fd);font-size:18px;letter-spacing:2px;outline:none;width:160px;}
+.sc-label-input::placeholder{color:var(--muted);}
+.sc-type{font-family:var(--fm);font-size:9px;color:var(--dim);margin-top:2px;}
+.sc-head-right{display:flex;gap:6px;align-items:center;}
+.del-btn{background:transparent;border:1px solid transparent;color:var(--muted);cursor:pointer;border-radius:3px;padding:3px 6px;font-size:11px;transition:all 0.12s;}
+.del-btn:hover{color:var(--red);border-color:var(--red);background:var(--red-dim);}
+.sc-body{padding:10px 14px;}
+.sc-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.sf{display:flex;flex-direction:column;gap:3px;}
+.sf label{font-family:var(--fm);font-size:8px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;}
+.sf input,.sf select{background:var(--s3);border:1px solid var(--border);border-radius:3px;padding:5px 7px;color:var(--text);font-family:var(--fm);font-size:11px;outline:none;transition:border-color 0.12s;width:100%;}
+.sf input:focus,.sf select:focus{border-color:var(--cyan);}
+.sf select option{background:var(--s2);}
+.sc-laptime{background:var(--s3);border:1px solid var(--border2);border-radius:5px;padding:8px 12px;margin-top:8px;display:flex;align-items:center;justify-content:space-between;}
+.slt-label{font-family:var(--fm);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.slt-value{font-family:var(--fm);font-size:16px;color:var(--cyan);font-weight:600;}
+.slt-value input{background:transparent;border:none;color:var(--cyan);font-family:var(--fm);font-size:16px;outline:none;width:100px;text-align:right;}
+.slt-value input::placeholder{color:var(--muted);font-size:12px;}
+
+/* COMPARISON TABLE */
+.comp-section{margin-bottom:24px;}
+.cs-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid rgba(0,212,255,0.15);}
+.cs-icon{font-size:15px;}
+.cs-title{font-family:var(--fm);font-size:11px;letter-spacing:2px;color:var(--cyan);text-transform:uppercase;font-weight:600;}
+.cs-legend{margin-left:auto;display:flex;gap:10px;}
+.leg{font-family:var(--fm);font-size:9px;display:flex;align-items:center;gap:4px;}
+.leg-dot{width:8px;height:8px;border-radius:50%;}
+
+/* COMPARISON TABLE */
+.comp-table{width:100%;border-collapse:collapse;background:var(--s1);border-radius:6px;overflow:hidden;border:1px solid var(--border);}
+.comp-table th{background:var(--s2);font-family:var(--fm);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;padding:8px 12px;text-align:left;color:var(--dim);border-bottom:1px solid var(--border);}
+.comp-table th.param-col{width:200px;}
+.comp-table td{padding:7px 12px;border-bottom:1px solid var(--border);font-family:var(--fm);font-size:12px;vertical-align:middle;}
+.comp-table tr:last-child td{border-bottom:none;}
+.comp-table tr:hover td{background:var(--s2);}
+.param-name{color:var(--text2);font-size:11px;}
+.param-unit{color:var(--muted);font-size:9px;margin-top:1px;}
+.cell-changed{background:rgba(245,158,11,0.06);}
+.cell-same{color:var(--text2);}
+.val-changed{color:var(--amber);font-weight:600;}
+.val-same{color:var(--dim);}
+.val-empty{color:var(--muted);font-style:italic;font-size:10px;}
+.delta-pill{display:inline-flex;align-items:center;gap:3px;font-family:var(--fm);font-size:9px;padding:2px 6px;border-radius:10px;margin-left:6px;font-weight:600;}
+.dp-pos{background:rgba(239,68,68,0.15);color:var(--red);}
+.dp-neg{background:rgba(16,185,129,0.15);color:var(--green);}
+.dp-zero{background:rgba(90,112,144,0.15);color:var(--dim);}
+
+/* LAP TIME BAR CHART */
+.laptime-chart{display:flex;align-items:flex-end;gap:8px;height:100px;padding:0 0 8px;margin-top:10px;}
+.lt-bar-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;}
+.lt-bar{width:100%;background:var(--cyan-dim);border:1px solid rgba(0,212,255,0.2);border-radius:3px 3px 0 0;transition:height 0.4s ease;min-height:4px;position:relative;}
+.lt-bar.best{background:rgba(16,185,129,0.3);border-color:var(--green);}
+.lt-bar.worst{background:rgba(239,68,68,0.2);border-color:rgba(239,68,68,0.3);}
+.lt-label{font-family:var(--fm);font-size:9px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80px;}
+.lt-time{font-family:var(--fm);font-size:10px;color:var(--text);font-weight:600;}
+
+/* CHANGE SUMMARY */
+.change-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px;}
+.cs-stat{background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:14px;text-align:center;}
+.cs-stat .sv{font-family:var(--fd);font-size:36px;line-height:1;margin-bottom:2px;}
+.cs-stat .sl{font-family:var(--fm);font-size:9px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;}
+.sv-changes{color:var(--amber);}
+.sv-same{color:var(--green);}
+.sv-sessions{color:var(--cyan);}
+
+/* NOTES */
+.notes-row{display:grid;gap:10px;margin-top:10px;}
+.note-box{background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:12px;}
+.nb-title{font-family:var(--fm);font-size:9px;letter-spacing:1.5px;color:var(--cyan);text-transform:uppercase;margin-bottom:8px;}
+.nb-text{width:100%;background:var(--s3);border:1px solid var(--border2);border-radius:4px;padding:8px 10px;color:var(--text);font-family:var(--fh);font-size:12px;outline:none;resize:vertical;min-height:60px;line-height:1.5;}
+.nb-text:focus{border-color:var(--cyan);}
+
+/* EMPTY STATE */
+.empty-comp{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:250px;gap:10px;color:var(--muted);padding:40px;background:var(--s1);border:1px solid var(--border);border-radius:8px;}
+.empty-comp .icon{font-size:36px;opacity:0.3;}
+.empty-comp p{font-size:13px;text-align:center;line-height:1.6;}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+@media(max-width:600px){.sessions-row{grid-template-columns:1fr!important;}.change-summary{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="tb-left">
+    <div class="tb-brand">SETUP <em>COMPARE</em></div>
+    <div class="tb-sep"></div>
+    <div class="tb-sub">Data Analysis Tool</div>
+  </div>
+  <div class="tb-right">
+    <div class="ses-count" id="sesCount">0 Sessions</div>
+    <button class="tbtn ghost" onclick="generatePDF()" id="pdfBtn">⬇ Export PDF</button>
+  </div>
+</div>
+
+<div class="event-bar">
+  <div>
+    <div style="font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:3px;">LEVEL 3 MOTORSPORT</div>
+    <div class="eb-title">SETUP <em>ANALYSIS</em></div>
+  </div>
+  <div class="eb-fields">
+    <div class="ef"><label>Event / Circuit</label><input type="text" id="f-event" placeholder="e.g. Brands Hatch"></div>
+    <div class="ef"><label>Date</label><input type="date" id="f-date"></div>
+    <div class="ef"><label>Car Number</label><input type="text" id="f-car" placeholder="#7"></div>
+    <div class="ef"><label>Driver</label><input type="text" id="f-driver" placeholder="Driver name"></div>
+    <div class="ef"><label>Engineer / Learner</label><input type="text" id="f-eng" placeholder="Name"></div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ADD SESSION -->
+  <div class="add-bar">
+    <span class="add-bar-title">Sessions:</span>
+    <div class="add-ses-btn" onclick="addSession()"><span style="font-size:15px">+</span> ADD SESSION</div>
+    <button class="tbtn ghost" onclick="addSession('FP1')" style="font-size:10px;">+ FP1</button>
+    <button class="tbtn ghost" onclick="addSession('FP2')" style="font-size:10px;">+ FP2</button>
+    <button class="tbtn ghost" onclick="addSession('Qualifying')" style="font-size:10px;">+ Qualifying</button>
+    <button class="tbtn ghost" onclick="addSession('Race')" style="font-size:10px;">+ Race</button>
+  </div>
+
+  <!-- SESSION CARDS -->
+  <div class="sessions-row" id="sessionsRow" style="grid-template-columns:repeat(1,1fr);">
+    <div class="empty-comp">
+      <div class="icon">📊</div>
+      <p>No sessions added yet.<br>Press <strong style="color:var(--cyan)">+ ADD SESSION</strong> to begin comparing setups.</p>
+    </div>
+  </div>
+
+  <!-- COMPARISON TABLES -->
+  <div id="comparisonArea"></div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  SETUP PARAMETERS
+// ═══════════════════════════════════════════════════════
+const PARAMS = [
+  {group:'Ride Height & Geometry',icon:'📐',params:[
+    {key:'frontRH',label:'Front Ride Height',unit:'mm'},
+    {key:'rearRH',label:'Rear Ride Height',unit:'mm'},
+    {key:'frontCamber',label:'Front Camber',unit:'°'},
+    {key:'rearCamber',label:'Rear Camber',unit:'°'},
+    {key:'frontToe',label:'Front Toe',unit:'mm'},
+    {key:'rearToe',label:'Rear Toe',unit:'mm'},
+  ]},
+  {group:'Springs',icon:'🔩',params:[
+    {key:'springF',label:'Front Spring Rate',unit:'N/mm'},
+    {key:'springR',label:'Rear Spring Rate',unit:'N/mm'},
+  ]},
+  {group:'Dampers',icon:'⚡',params:[
+    {key:'dampFComp',label:'Front Damper Compression',unit:'clicks'},
+    {key:'dampFReb',label:'Front Damper Rebound',unit:'clicks'},
+    {key:'dampRComp',label:'Rear Damper Compression',unit:'clicks'},
+    {key:'dampRReb',label:'Rear Damper Rebound',unit:'clicks'},
+  ]},
+  {group:'Anti-Roll Bars',icon:'↔',params:[
+    {key:'arbF',label:'Front ARB',unit:'setting'},
+    {key:'arbR',label:'Rear ARB',unit:'setting'},
+  ]},
+  {group:'Aerodynamics',icon:'💨',params:[
+    {key:'wingF',label:'Front Wing',unit:'° / clicks'},
+    {key:'wingR',label:'Rear Wing',unit:'° / clicks'},
+  ]},
+  {group:'Brakes & Transmission',icon:'🔴',params:[
+    {key:'brakeBias',label:'Brake Bias',unit:'% front'},
+    {key:'diff',label:'Differential',unit:'% / setting'},
+    {key:'ballast',label:'Ballast',unit:'kg / pos'},
+  ]},
+  {group:'Tyres',icon:'⭕',params:[
+    {key:'compound',label:'Tyre Compound',unit:''},
+    {key:'tyrePFL',label:'Tyre Pressure FL',unit:'PSI cold'},
+    {key:'tyrePFR',label:'Tyre Pressure FR',unit:'PSI cold'},
+    {key:'tyrePRL',label:'Tyre Pressure RL',unit:'PSI cold'},
+    {key:'tyrePRR',label:'Tyre Pressure RR',unit:'PSI cold'},
+  ]},
+  {group:'Conditions',icon:'🌤',params:[
+    {key:'airTemp',label:'Air Temp',unit:'°C'},
+    {key:'trackTemp',label:'Track Temp',unit:'°C'},
+    {key:'weather',label:'Weather',unit:''},
+    {key:'trackCond',label:'Track Condition',unit:''},
+  ]},
+];
+
+const ALL_PARAMS = PARAMS.flatMap(g=>g.params);
+
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+let sessions = [];
+let sesCounter = 0;
+
+function addSession(preset=''){
+  sesCounter++;
+  const id='ses_'+Date.now();
+  const ses={id,num:sesCounter,label:preset||'Session '+sesCounter,type:preset||'',bestLap:'',notes:''};
+  ALL_PARAMS.forEach(p=>ses[p.key]='');
+  sessions.push(ses);
+  renderAll();
+}
+
+function delSession(id){
+  if(!confirm('Remove this session?'))return;
+  sessions=sessions.filter(s=>s.id!==id);
+  renderAll();
+}
+
+function updateSes(id,key,val){
+  const s=sessions.find(s=>s.id===id);
+  if(s)s[key]=val;
+  if(key==='bestLap'||key==='label')renderComparison();
+  else renderComparison();
+}
+
+// ═══════════════════════════════════════════════════════
+//  RENDER ALL
+// ═══════════════════════════════════════════════════════
+function renderAll(){
+  renderSessionCards();
+  renderComparison();
+  document.getElementById('sesCount').textContent=sessions.length+(sessions.length===1?' Session':' Sessions');
+}
+
+// ═══════════════════════════════════════════════════════
+//  SESSION CARDS
+// ═══════════════════════════════════════════════════════
+function renderSessionCards(){
+  const row=document.getElementById('sessionsRow');
+  if(sessions.length===0){
+    row.style.gridTemplateColumns='1fr';
+    row.innerHTML=`<div class="empty-comp"><div class="icon">📊</div><p>No sessions added yet.<br>Press <strong style="color:var(--cyan)">+ ADD SESSION</strong> to begin.</p></div>`;
+    return;
+  }
+  const cols=Math.min(sessions.length,4);
+  row.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+
+  row.innerHTML=sessions.map(s=>{
+    const paramInputs=PARAMS.map(grp=>`
+      <div style="margin-top:8px;">
+        <div style="font-family:var(--fm);font-size:8px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">${grp.icon} ${grp.group}</div>
+        <div class="sc-fields">
+          ${grp.params.map(p=>`<div class="sf">
+            <label>${p.label}${p.unit?' ('+p.unit+')':''}</label>
+            <input type="text" value="${s[p.key]||''}" placeholder="—" onchange="updateSes('${s.id}','${p.key}',this.value)">
+          </div>`).join('')}
+        </div>
+      </div>`).join('');
+
+    return `<div class="ses-card" id="sc-${s.id}">
+      <div class="sc-head">
+        <div class="sc-head-left">
+          <span class="sc-num">S${String(s.num).padStart(2,'0')}</span>
+          <div>
+            <input class="sc-label-input" type="text" value="${s.label}" placeholder="Session name…" onchange="updateSes('${s.id}','label',this.value)">
+            <div class="sc-type">${s.type||'Custom session'}</div>
+          </div>
+        </div>
+        <div class="sc-head-right">
+          <button class="del-btn" onclick="delSession('${s.id}')">✕</button>
+        </div>
+      </div>
+      <div class="sc-body">
+        <div class="sc-laptime">
+          <span class="slt-label">Best Lap Time</span>
+          <div class="slt-value"><input type="text" value="${s.bestLap||''}" placeholder="0:00.000" onchange="updateSes('${s.id}','bestLap',this.value)"></div>
+        </div>
+        ${paramInputs}
+        <div style="margin-top:10px;">
+          <div style="font-family:var(--fm);font-size:8px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Session Notes</div>
+          <textarea class="nb-text" rows="2" placeholder="Driver feedback, observations…" onchange="updateSes('${s.id}','notes',this.value)">${s.notes||''}</textarea>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+//  LAP TIME PARSER (M:SS.mmm or SS.mmm → seconds)
+// ═══════════════════════════════════════════════════════
+function parseTime(t){
+  if(!t||!t.trim())return null;
+  t=t.trim();
+  const m=t.match(/^(\d+):(\d+)\.(\d+)$/);
+  if(m)return parseInt(m[1])*60+parseInt(m[2])+parseInt(m[3])/(Math.pow(10,m[3].length));
+  const s2=t.match(/^(\d+)\.(\d+)$/);
+  if(s2)return parseInt(s2[1])+parseInt(s2[2])/(Math.pow(10,s2[2].length));
+  return null;
+}
+
+function formatDelta(base,comp){
+  const a=parseTime(base),b=parseTime(comp);
+  if(a===null||b===null)return null;
+  const d=b-a;
+  const sign=d>0?'+':d<0?'-':'±';
+  const abs=Math.abs(d);
+  const s=Math.floor(abs),ms=Math.round((abs-s)*1000);
+  return{val:d,str:sign+s+'.'+String(ms).padStart(3,'0')};
+}
+
+// ═══════════════════════════════════════════════════════
+//  COMPARISON TABLES
+// ═══════════════════════════════════════════════════════
+function renderComparison(){
+  const area=document.getElementById('comparisonArea');
+  if(sessions.length<1){area.innerHTML='';return;}
+  if(sessions.length===1){
+    area.innerHTML=`<div class="empty-comp"><div class="icon">➕</div><p>Add a second session to start comparing setups.</p></div>`;
+    return;
+  }
+
+  // Change summary
+  let changedCount=0,sameCount=0;
+  ALL_PARAMS.forEach(p=>{
+    const vals=sessions.map(s=>s[p.key]||'').filter(v=>v!=='');
+    if(vals.length<2)return;
+    const allSame=vals.every(v=>v===vals[0]);
+    if(!allSame)changedCount++;else sameCount++;
+  });
+
+  // Lap time bar chart
+  const times=sessions.map(s=>({label:s.label,t:parseTime(s.bestLap),raw:s.bestLap}));
+  const validTimes=times.filter(t=>t.t!==null);
+  let barChart='';
+  if(validTimes.length>0){
+    const minT=Math.min(...validTimes.map(t=>t.t));
+    const maxT=Math.max(...validTimes.map(t=>t.t));
+    const range=maxT-minT||1;
+    const maxH=80;
+    const bars=times.map((t,i)=>{
+      if(t.t===null)return`<div class="lt-bar-wrap"><div style="height:${maxH}px;width:100%;display:flex;align-items:center;justify-content:center;"><span style="font-family:var(--fm);font-size:9px;color:var(--muted);">—</span></div><div class="lt-label">${t.label}</div></div>`;
+      const h=maxH-Math.round(((t.t-minT)/range)*60);
+      const isBest=t.t===minT;
+      const isWorst=validTimes.length>1&&t.t===maxT;
+      const delta=i>0?formatDelta(times[0].raw,t.raw):null;
+      const deltaHTML=delta?`<span style="font-family:var(--fm);font-size:9px;color:${delta.val<0?'var(--green)':delta.val>0?'var(--red)':'var(--dim)'}">${delta.str}</span>`:'';
+      return`<div class="lt-bar-wrap">
+        <div class="lt-bar ${isBest?'best':isWorst?'worst':''}" style="height:${h}px;"></div>
+        <div class="lt-time">${t.raw||'—'}</div>
+        <div>${deltaHTML}</div>
+        <div class="lt-label">${t.label}</div>
+      </div>`;
+    }).join('');
+    barChart=`<div class="comp-section">
+      <div class="cs-header"><span class="cs-icon">⏱</span><span class="cs-title">Lap Time Comparison</span>
+        <div class="cs-legend">
+          <span class="leg"><span class="leg-dot" style="background:var(--green)"></span>Best</span>
+          <span class="leg"><span class="leg-dot" style="background:var(--red)"></span>Slowest</span>
+        </div>
+      </div>
+      <div style="background:var(--s1);border:1px solid var(--border);border-radius:6px;padding:14px;">
+        <div class="laptime-chart">${bars}</div>
+      </div>
+    </div>`;
+  }
+
+  // Parameter tables
+  const tables=PARAMS.map(grp=>{
+    const rows=grp.params.map(p=>{
+      const vals=sessions.map(s=>s[p.key]||'');
+      const nonEmpty=vals.filter(v=>v!=='');
+      const allSame=nonEmpty.length>0&&nonEmpty.every(v=>v===nonEmpty[0]);
+      const anyVal=nonEmpty.length>0;
+      const cells=vals.map((v,i)=>{
+        const changed=anyVal&&!allSame;
+        const base=vals[0];
+        const isDiff=i>0&&v!==''&&base!==''&&v!==base;
+        return`<td class="${changed?'cell-changed':''}">
+          <span class="${!v?'val-empty':isDiff?'val-changed':'val-same'}">${v||'—'}</span>
+        </td>`;
+      }).join('');
+      return`<tr>
+        <td><div class="param-name">${p.label}</div>${p.unit?`<div class="param-unit">${p.unit}</div>`:''}</td>
+        ${cells}
+        <td style="text-align:center;">
+          ${!anyVal?'<span style="color:var(--muted);font-size:10px;">—</span>':
+            allSame?'<span style="font-family:var(--fm);font-size:9px;color:var(--green);">●  SAME</span>':
+            '<span style="font-family:var(--fm);font-size:9px;color:var(--amber);">▲  CHANGED</span>'}
+        </td>
+      </tr>`;
+    }).join('');
+
+    return`<div class="comp-section">
+      <div class="cs-header">
+        <span class="cs-icon">${grp.icon}</span>
+        <span class="cs-title">${grp.group}</span>
+        <div class="cs-legend">
+          <span class="leg"><span class="leg-dot" style="background:var(--amber)"></span>Changed</span>
+          <span class="leg"><span class="leg-dot" style="background:var(--green)"></span>Unchanged</span>
+        </div>
+      </div>
+      <table class="comp-table">
+        <thead><tr>
+          <th class="param-col">Parameter</th>
+          ${sessions.map((s,i)=>`<th>${s.label}<br><span style="font-weight:400;color:var(--muted);font-size:9px;">${s.bestLap?'⏱ '+s.bestLap:''}</span></th>`).join('')}
+          <th style="width:90px;text-align:center;">Status</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  }).join('');
+
+  // Notes grid
+  const notesGrid=sessions.filter(s=>s.notes).map(s=>`
+    <div class="note-box">
+      <div class="nb-title">${s.label} — Notes</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.6;">${s.notes}</div>
+    </div>`).join('');
+
+  area.innerHTML=`
+    <div class="change-summary">
+      <div class="cs-stat"><div class="sv sv-sessions">${sessions.length}</div><div class="sl">Sessions</div></div>
+      <div class="cs-stat"><div class="sv sv-changes">${changedCount}</div><div class="sl">Params Changed</div></div>
+      <div class="cs-stat"><div class="sv sv-same">${sameCount}</div><div class="sl">Params Same</div></div>
+    </div>
+    ${barChart}
+    ${tables}
+    ${notesGrid?`<div class="comp-section"><div class="cs-header"><span class="cs-icon">💬</span><span class="cs-title">Session Notes</span></div><div class="notes-row" style="grid-template-columns:repeat(${Math.min(sessions.length,3)},1fr);">${notesGrid}</div></div>`:''}
+  `;
+}
+
+// ═══════════════════════════════════════════════════════
+//  PDF
+// ═══════════════════════════════════════════════════════
+function generatePDF(){
+  if(sessions.length===0){alert('Add at least one session before exporting.');return;}
+  const btn=document.getElementById('pdfBtn');
+  btn.textContent='⏳ Generating…';btn.disabled=true;
+  setTimeout(()=>{
+    try{
+      const{jsPDF}=window.jspdf;
+      const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+      const PW=297,PH=210,ML=12,MR=12,CW=PW-ML-MR;
+      let y=14,pg=1;
+      const ev={event:document.getElementById('f-event').value,date:document.getElementById('f-date').value,car:document.getElementById('f-car').value,driver:document.getElementById('f-driver').value,eng:document.getElementById('f-eng').value};
+      const CYN=[0,212,255],CYN2=[0,168,204];
+      const INK=[7,11,20],DARK=[17,24,40],MID=[90,112,144],DIM=[62,80,112];
+      const RULE=[30,45,69],TXT=[200,216,240],WHITE=[255,255,255],BG=[13,17,32];
+      const AMBER=[245,158,11],GREEN=[16,185,129],RED=[239,68,68];
+      const PALE_AMBER=[40,35,15],PALE_GREEN=[12,35,25];
+
+      function hdr(){doc.setFillColor(...INK);doc.rect(0,0,PW,10,'F');doc.setFillColor(...CYN2);doc.rect(0,0,PW,2,'F');doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...DIM);doc.text('SETUP COMPARISON  |  '+(ev.event||'—')+'  |  '+(ev.car||'—')+'  |  '+(ev.driver||'—'),ML,7);doc.setTextColor(...CYN2);doc.text('Pg '+pg,PW-MR,7,{align:'right'});y=15;}
+      function ftr(){doc.setFillColor(...INK);doc.rect(0,PH-8,PW,8,'F');doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...RULE);doc.text('Level 3 Motorsport — Setup Comparison Analysis',ML,PH-3);doc.text(new Date().toLocaleDateString('en-GB'),PW-MR,PH-3,{align:'right'});}
+      function np(n){if(y+n>PH-12){ftr();doc.addPage();pg++;hdr();}}
+
+      // COVER
+      doc.setFillColor(...INK);doc.rect(0,0,PW,PH,'F');
+      doc.setFillColor(...CYN2);doc.rect(0,0,PW,3,'F');
+      doc.setFillColor(...DARK);doc.rect(0,3,PW,PH-3,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...CYN);doc.text('LEVEL 3 MOTORSPORT — DATA ANALYSIS',ML,46);
+      doc.setFontSize(40);doc.setTextColor(255,255,255);doc.text('SETUP COMPARISON',ML,76);
+      doc.setTextColor(...CYN);doc.text('REPORT',ML,96);
+      doc.setFontSize(9);doc.setTextColor(...MID);doc.setFont('helvetica','normal');doc.text(sessions.length+' sessions compared  ·  '+ev.event+(ev.date?' ·  '+ev.date:''),ML,108);
+      // session pills
+      sessions.forEach((s,i)=>{const sx=ML+i*58;doc.setFillColor(17,24,38);doc.rect(sx,120,54,22,'F');doc.setDrawColor(...CYN2);doc.setLineWidth(0.3);doc.rect(sx,120,54,22,'S');doc.setLineWidth(0.1);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...CYN);doc.text('S'+String(s.num).padStart(2,'0'),sx+4,128);doc.setTextColor(200,216,240);doc.text(s.label,sx+4,134);if(s.bestLap){doc.setFontSize(7);doc.setTextColor(...MID);doc.text('⏱ '+s.bestLap,sx+4,139);}});
+      ftr();
+
+      // COMPARISON TABLE
+      doc.addPage();pg++;hdr();
+      // Build columns: param | ses1 | ses2 | ...
+      const colW=Math.min(36,(CW-55)/sessions.length);
+      const head=[['Parameter',...sessions.map(s=>s.label+'\n'+( s.bestLap?'⏱ '+s.bestLap:'')),'Status']];
+      const body=[];
+      PARAMS.forEach(grp=>{
+        // group row
+        body.push([{content:grp.icon+' '+grp.group.toUpperCase(),colSpan:sessions.length+2,styles:{fillColor:DARK,textColor:CYN,fontStyle:'bold',fontSize:8}}]);
+        grp.params.forEach(p=>{
+          const vals=sessions.map(s=>s[p.key]||'—');
+          const nonEmpty=vals.filter(v=>v!=='—');
+          const allSame=nonEmpty.length>0&&nonEmpty.every(v=>v===nonEmpty[0]);
+          const changed=nonEmpty.length>1&&!allSame;
+          body.push([
+            {content:p.label+(p.unit?'\n'+p.unit:''),styles:{fontSize:7.5,textColor:changed?TXT:MID}},
+            ...vals.map((v,i)=>({content:v,styles:{textColor:i>0&&v!==vals[0]&&v!=='—'?AMBER:v==='—'?DIM:TXT,fontStyle:i>0&&v!==vals[0]&&v!=='—'?'bold':'normal',fontSize:8}})),
+            {content:changed?'CHANGED':'SAME',styles:{textColor:changed?AMBER:GREEN,fontStyle:'bold',fontSize:7,halign:'center'}},
+          ]);
+        });
+      });
+
+      doc.autoTable({startY:y,head:head,body:body,margin:{left:ML,right:MR},tableWidth:CW,
+        styles:{fontSize:7.5,cellPadding:2.5,textColor:TXT,lineColor:RULE,lineWidth:0.1,overflow:'linebreak'},
+        headStyles:{fillColor:INK,textColor:CYN,fontStyle:'bold',fontSize:7.5},
+        columnStyles:{0:{cellWidth:55},[sessions.length+1]:{cellWidth:22,halign:'center'}},
+        alternateRowStyles:{fillColor:[11,15,26]},
+      });
+      y=doc.lastAutoTable.finalY+6;
+
+      // NOTES
+      const hasNotes=sessions.some(s=>s.notes);
+      if(hasNotes){
+        np(16);doc.setFillColor(...DARK);doc.rect(ML,y,CW,10,'F');doc.setFillColor(...CYN2);doc.rect(ML,y,3,10,'F');doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(...CYN);doc.text('SESSION NOTES',ML+6,y+7);y+=13;
+        sessions.filter(s=>s.notes).forEach(s=>{
+          const lines=doc.splitTextToSize(s.notes,CW-8);const rh=lines.length*4+10;np(rh);
+          doc.setFillColor(13,17,32);doc.rect(ML,y,CW,rh,'F');doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...CYN);doc.text(s.label,ML+4,y+6);
+          doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...MID);lines.forEach((l,li)=>doc.text(l,ML+4,y+11+li*4));y+=rh+4;
+        });
+      }
+      ftr();
+
+      const car=(ev.car||'Car').replace(/[^a-z0-9]/gi,'_');const date=ev.date||new Date().toISOString().slice(0,10);
+      doc.save('Setup_Comparison_'+car+'_'+date+'.pdf');
+    }catch(err){alert('PDF error: '+err.message);console.error(err);}
+    btn.textContent='⬇ Export PDF';btn.disabled=false;
+  },60);
+}
+</script>
+</body>
+</html>

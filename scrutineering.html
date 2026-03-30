@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scrutineering & Technical Compliance — Level 3 Motorsport</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Bebas+Neue&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --bg:#F0F2F5;--surface:#FFFFFF;--s2:#F7F8FA;--s3:#EEF0F4;--s4:#E4E7ED;
+  --ink:#0A0E1A;--ink2:#1A1F2E;--muted:#6B7280;--dim:#9CA3AF;--rule:#DDE1E9;--rule2:#C8CDD8;
+  --text:#1A1F2E;--text2:#4B5563;
+  --blue:#0F4C8A;--blue2:#1A6AC7;--blue-bg:#EBF4FF;--blue-pale:#F0F7FF;
+  --green:#166534;--green2:#16A34A;--green-bg:#DCFCE7;--green-pale:#F0FDF4;
+  --red:#991B1B;--red2:#DC2626;--red-bg:#FEE2E2;--red-pale:#FFF5F5;
+  --amber:#92400E;--amber2:#D97706;--amber-bg:#FEF3C7;--amber-pale:#FFFBEB;
+  --pass:#16A34A;--fail:#DC2626;--na:#6B7280;--warn:#D97706;
+  --fh:'DM Sans',sans-serif;--fm:'DM Mono',monospace;--fd:'Bebas Neue',cursive;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--fh);min-height:100vh;}
+
+/* TOPBAR */
+.topbar{height:54px;background:var(--ink);display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;z-index:300;box-shadow:0 2px 12px rgba(0,0,0,0.2);}
+.tb-left{display:flex;align-items:center;gap:12px;}
+.tb-badge{background:var(--blue2);color:#fff;font-family:var(--fm);font-size:10px;letter-spacing:1px;padding:4px 8px;border-radius:3px;font-weight:500;}
+.tb-brand{font-family:var(--fd);font-size:20px;letter-spacing:2px;color:#fff;}
+.tb-brand em{color:#60A5FA;font-style:normal;}
+.tb-sep{width:1px;height:16px;background:#333;}
+.tb-sub{font-family:var(--fm);font-size:10px;letter-spacing:1.5px;color:#666;text-transform:uppercase;}
+.tb-right{display:flex;align-items:center;gap:8px;}
+.tbtn{padding:7px 13px;border-radius:4px;font-family:var(--fm);font-size:10px;letter-spacing:0.5px;cursor:pointer;transition:all 0.12s;border:1px solid transparent;display:flex;align-items:center;gap:5px;}
+.tbtn.ghost{background:transparent;border-color:#333;color:#aaa;}
+.tbtn.ghost:hover{border-color:#555;color:#fff;}
+.tbtn.blue{background:var(--blue2);border-color:var(--blue2);color:#fff;font-weight:600;}
+.tbtn.blue:hover{background:#2180E0;}
+.tbtn.green{background:var(--green2);border-color:var(--green2);color:#fff;font-weight:600;}
+.tbtn.green:hover{background:#18B855;}
+.result-pill{font-family:var(--fm);font-size:11px;padding:5px 12px;border-radius:3px;font-weight:600;letter-spacing:1px;}
+.rp-pass{background:var(--green-bg);color:var(--pass);border:1px solid rgba(22,163,74,0.3);}
+.rp-fail{background:var(--red-bg);color:var(--fail);border:1px solid rgba(220,38,38,0.3);}
+.rp-pending{background:var(--s3);color:var(--muted);border:1px solid var(--rule2);}
+
+/* VEHICLE HEADER */
+.vehicle-header{
+  background:var(--ink2);
+  border-bottom:3px solid var(--blue2);
+  padding:18px 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;
+  position:relative;overflow:hidden;
+}
+.vehicle-header::after{content:'TECH';position:absolute;right:-8px;top:-8px;font-family:var(--fd);font-size:120px;color:rgba(255,255,255,0.02);pointer-events:none;}
+.vh-title-block{}
+.vh-kicker{font-family:var(--fm);font-size:9px;letter-spacing:3px;color:#60A5FA;margin-bottom:4px;text-transform:uppercase;}
+.vh-title{font-family:var(--fd);font-size:clamp(26px,3vw,38px);letter-spacing:2px;color:#fff;line-height:1;}
+.vh-title em{color:#60A5FA;font-style:normal;}
+.vh-fields{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;}
+.vf{display:flex;flex-direction:column;gap:3px;}
+.vf label{font-family:var(--fm);font-size:9px;letter-spacing:1.5px;color:#555;text-transform:uppercase;}
+.vf input,.vf select{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:3px;padding:6px 10px;color:#fff;font-family:var(--fh);font-size:13px;outline:none;transition:border-color 0.12s;min-width:130px;}
+.vf input:focus,.vf select:focus{border-color:#60A5FA;}
+.vf select option{background:var(--ink2);}
+
+/* LAYOUT */
+.app{display:flex;min-height:calc(100vh - 54px);}
+
+/* SIDEBAR */
+.sidebar{width:270px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--rule);position:sticky;top:54px;height:calc(100vh - 54px);overflow-y:auto;display:flex;flex-direction:column;}
+.sb-hdr{padding:14px 14px 10px;border-bottom:1px solid var(--rule);flex-shrink:0;}
+.sb-title{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--blue2);text-transform:uppercase;margin-bottom:2px;}
+.sb-score{font-family:var(--fd);font-size:28px;color:var(--ink);line-height:1;}
+.sb-score em{color:var(--blue2);font-style:normal;}
+.nav-items{flex:1;overflow-y:auto;padding:8px;}
+.nav-card{border:1px solid var(--rule);border-radius:7px;padding:10px 12px;margin-bottom:5px;cursor:pointer;transition:all 0.12s;background:var(--surface);position:relative;overflow:hidden;}
+.nav-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;transition:background 0.12s;background:var(--rule2);}
+.nav-card:hover{border-color:var(--rule2);background:var(--s2);}
+.nav-card.active{border-color:rgba(26,106,199,0.3);background:var(--blue-pale);}
+.nav-card.active::before{background:var(--blue2);}
+.nav-card.all-pass::before{background:var(--green2);}
+.nav-card.has-fail::before{background:var(--red2);}
+.nc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;}
+.nc-title{font-weight:600;font-size:13px;color:var(--text);}
+.nav-card.active .nc-title{color:var(--blue2);}
+.nc-count{font-family:var(--fm);font-size:9px;color:var(--dim);}
+.nc-badges{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;}
+.sc-badge{font-family:var(--fm);font-size:9px;padding:2px 7px;border-radius:10px;font-weight:600;}
+.scb-pass{background:var(--green-bg);color:var(--pass);}
+.scb-fail{background:var(--red-bg);color:var(--fail);}
+.scb-na{background:var(--s3);color:var(--muted);}
+.scb-pending{background:var(--amber-bg);color:var(--warn);}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;background:var(--bg);}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:400px;gap:10px;color:var(--muted);padding:40px;}
+.empty-state .icon{font-size:48px;opacity:0.3;}
+.empty-state h2{font-family:var(--fh);font-size:20px;font-weight:700;color:var(--dim);}
+
+/* SECTION DETAIL */
+.sec-detail{animation:fd 0.18s ease;}
+@keyframes fd{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+.sd-header{padding:18px 22px 14px;background:var(--surface);border-bottom:1px solid var(--rule);position:sticky;top:0;z-index:10;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.sdh-kicker{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--blue2);margin-bottom:3px;text-transform:uppercase;}
+.sdh-title{font-family:var(--fd);font-size:26px;letter-spacing:2px;color:var(--ink);}
+.sdh-meta{font-family:var(--fm);font-size:11px;color:var(--muted);margin-top:2px;}
+.sdh-right{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;}
+.sd-body{padding:0 22px 40px;}
+
+/* REG INFO BOX */
+.reg-info{background:var(--blue-pale);border:1px solid rgba(26,106,199,0.2);border-left:3px solid var(--blue2);border-radius:5px;padding:10px 14px;margin-top:14px;font-size:12px;color:var(--blue);line-height:1.5;}
+.reg-info strong{color:var(--blue);}
+
+/* CHECK ITEMS */
+.check-group{margin-top:18px;}
+.cg-hdr{background:var(--ink);color:#fff;padding:8px 14px;border-radius:5px 5px 0 0;display:flex;align-items:center;gap:8px;}
+.cg-hdr-title{font-family:var(--fm);font-size:10px;letter-spacing:2px;text-transform:uppercase;flex:1;}
+.cg-hdr-count{font-family:var(--fm);font-size:9px;color:#888;}
+.check-table{width:100%;border-collapse:collapse;}
+.ct-head th{background:var(--s3);font-family:var(--fm);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);padding:7px 12px;text-align:left;border-bottom:1px solid var(--rule);}
+.ct-head th:last-child{text-align:center;}
+.check-row{border-bottom:1px solid var(--rule);transition:background 0.1s;}
+.check-row:last-child{border-bottom:none;}
+.check-row:hover{background:var(--s2);}
+.check-row.r-pass{background:var(--green-pale);}
+.check-row.r-fail{background:var(--red-pale);}
+.check-row.r-warn{background:var(--amber-pale);}
+.cr-ref{font-family:var(--fm);font-size:10px;color:var(--dim);padding:10px 6px 10px 14px;width:60px;white-space:nowrap;vertical-align:top;}
+.cr-item{padding:10px 8px;font-size:13px;color:var(--text2);line-height:1.4;vertical-align:top;}
+.check-row.r-pass .cr-item{color:var(--muted);}
+.cr-value{padding:8px 6px;vertical-align:top;width:130px;}
+.cr-value input{width:100%;background:var(--s3);border:1px solid var(--rule2);border-radius:4px;padding:5px 8px;font-family:var(--fm);font-size:11px;color:var(--text);outline:none;}
+.cr-value input:focus{border-color:var(--blue2);}
+.cr-result{padding:8px 14px 8px 6px;vertical-align:top;width:140px;}
+.result-sel{display:flex;gap:5px;}
+.rs-btn{flex:1;padding:5px 4px;border-radius:4px;border:1px solid var(--rule2);background:var(--s3);font-family:var(--fm);font-size:10px;cursor:pointer;text-align:center;transition:all 0.12s;color:var(--muted);font-weight:600;letter-spacing:0.5px;}
+.rs-btn:hover{border-color:var(--rule);}
+.rs-pass.active{background:var(--green-bg);border-color:var(--green2);color:var(--pass);}
+.rs-fail.active{background:var(--red-bg);border-color:var(--red2);color:var(--fail);}
+.rs-na.active{background:var(--s4);border-color:var(--rule2);color:var(--muted);}
+.cr-note{padding:8px 6px;vertical-align:top;}
+.cr-note input{width:120px;background:var(--s3);border:1px solid var(--rule2);border-radius:4px;padding:5px 8px;font-family:var(--fh);font-size:11px;color:var(--text);outline:none;}
+.cr-note input:focus{border-color:var(--blue2);}
+.cr-note input::placeholder{color:var(--dim);font-style:italic;}
+
+/* SUMMARY PAGE */
+.summary-page{padding:24px;}
+.sum-hero{background:var(--ink);border-radius:10px;padding:24px;margin-bottom:18px;position:relative;overflow:hidden;}
+.sum-hero::after{content:'RESULT';position:absolute;right:-10px;bottom:-20px;font-family:var(--fd);font-size:100px;color:rgba(255,255,255,0.03);pointer-events:none;}
+.sh-title{font-family:var(--fd);font-size:36px;letter-spacing:2px;color:#fff;margin-bottom:4px;}
+.sh-sub{font-size:13px;color:#888;margin-bottom:20px;}
+.sh-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.sh-stat{background:rgba(255,255,255,0.06);border-radius:7px;padding:14px;text-align:center;}
+.sh-stat .sv{font-family:var(--fd);font-size:38px;line-height:1;margin-bottom:3px;}
+.sh-stat .sl{font-family:var(--fm);font-size:9px;letter-spacing:1.5px;color:#888;text-transform:uppercase;}
+.sv-pass{color:#4ADE80;}
+.sv-fail{color:#F87171;}
+.sv-na{color:#9CA3AF;}
+.sv-pend{color:#FCD34D;}
+
+.fails-list{background:var(--surface);border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-bottom:18px;}
+.fl-hdr{background:var(--red-bg);padding:10px 14px;font-family:var(--fm);font-size:10px;letter-spacing:1.5px;color:var(--fail);text-transform:uppercase;display:flex;align-items:center;gap:6px;border-bottom:1px solid rgba(220,38,38,0.2);}
+.fl-row{padding:10px 14px;border-bottom:1px solid var(--rule);display:flex;gap:10px;align-items:flex-start;}
+.fl-row:last-child{border-bottom:none;}
+.fl-ref{font-family:var(--fm);font-size:10px;color:var(--muted);min-width:60px;}
+.fl-text{font-size:13px;color:var(--text2);}
+.fl-sec{font-family:var(--fm);font-size:10px;color:var(--blue2);margin-top:2px;}
+
+.result-table-wrap{background:var(--surface);border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-bottom:18px;}
+.result-table{width:100%;border-collapse:collapse;font-size:13px;}
+.result-table th{background:var(--ink);color:#fff;font-family:var(--fm);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;padding:9px 12px;text-align:left;}
+.result-table td{padding:9px 12px;border-bottom:1px solid var(--rule);color:var(--text2);vertical-align:middle;}
+.result-table tr:last-child td{border-bottom:none;}
+.result-table tr:hover td{background:var(--s2);}
+
+.overall-verdict{padding:16px 20px;border-radius:8px;margin-bottom:18px;display:flex;align-items:center;gap:14px;border:2px solid;}
+.ov-pass{background:var(--green-pale);border-color:var(--green2);}
+.ov-fail{background:var(--red-pale);border-color:var(--red2);}
+.ov-pending{background:var(--amber-pale);border-color:var(--amber2);}
+.ov-icon{font-size:28px;}
+.ov-label{font-family:var(--fd);font-size:22px;letter-spacing:2px;}
+.ov-pass .ov-label{color:var(--pass);}
+.ov-fail .ov-label{color:var(--fail);}
+.ov-pending .ov-label{color:var(--warn);}
+.ov-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+
+.signoff-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;}
+.so-box{background:var(--surface);border:1px solid var(--rule);border-radius:7px;padding:14px;}
+.so-title{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--blue2);text-transform:uppercase;margin-bottom:10px;}
+.so-fields{display:flex;flex-direction:column;gap:7px;}
+.so-fields label{font-family:var(--fm);font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;}
+.so-fields input{background:var(--s3);border:1px solid var(--rule2);border-radius:3px;padding:7px 10px;color:var(--text);font-family:var(--fh);font-size:13px;outline:none;width:100%;}
+.so-fields input:focus{border-color:var(--blue2);}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--rule2);border-radius:2px;}
+@media(max-width:760px){.sidebar{display:none;}.cr-value,.cr-note{display:none;}.sh-stats{grid-template-columns:1fr 1fr;}.signoff-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="tb-left">
+    <div class="tb-badge">MSA / MOTORSPORT UK</div>
+    <div class="tb-brand">TECHNICAL <em>SCRUTINEERING</em></div>
+    <div class="tb-sep"></div>
+    <div class="tb-sub">Compliance Checker</div>
+  </div>
+  <div class="tb-right">
+    <div class="result-pill rp-pending" id="overallPill">PENDING</div>
+    <button class="tbtn ghost" onclick="showSummary()">📋 Full Result</button>
+    <button class="tbtn blue" onclick="generatePDF()" id="pdfBtn">⬇ Download Certificate</button>
+  </div>
+</div>
+
+<div class="vehicle-header">
+  <div class="vh-title-block">
+    <div class="vh-kicker">Level 3 Motorsport — Technical Inspection</div>
+    <div class="vh-title">SCRUTINEERING <em>CHECK</em></div>
+  </div>
+  <div class="vh-fields">
+    <div class="vf"><label>Car Number</label><input type="text" id="f-car" placeholder="#7"></div>
+    <div class="vf"><label>Driver</label><input type="text" id="f-driver" placeholder="Driver name"></div>
+    <div class="vf"><label>Class / Category</label><input type="text" id="f-class" placeholder="e.g. Formula Ford 1600"></div>
+    <div class="vf"><label>Championship / Series</label><input type="text" id="f-series" placeholder="e.g. BRSCC FF1600"></div>
+    <div class="vf"><label>Event</label><input type="text" id="f-event" placeholder="e.g. Brands Hatch Round 3"></div>
+    <div class="vf"><label>Scrutineering Date</label><input type="date" id="f-date"></div>
+    <div class="vf"><label>Chief Scrutineer</label><input type="text" id="f-scrut" placeholder="Name"></div>
+    <div class="vf"><label>Lead Learner</label><input type="text" id="f-learner" placeholder="Name"></div>
+  </div>
+</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="sb-hdr">
+      <div class="sb-title">Inspection Score</div>
+      <div class="sb-score" id="sbScore">— <em>/</em> —</div>
+    </div>
+    <div class="nav-items" id="navItems"></div>
+  </aside>
+  <main class="main" id="mainContent">
+    <div class="empty-state"><div class="icon">🔍</div><h2>Select a section to begin</h2></div>
+  </main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  SCRUTINEERING DATA
+// ═══════════════════════════════════════════════════════════
+const SECTIONS = [
+{id:'ident',title:'Vehicle Identity & Documentation',icon:'📄',
+ info:'Verify the vehicle identity matches submitted documentation. All paperwork must be originals or certified copies.',
+ groups:[
+  {label:'Vehicle Identification',items:[
+   {ref:'ID-01',text:'Car number — matches entry list, correct size, on correct panels per regulations',measure:'Number'},
+   {ref:'ID-02',text:'Vehicle make and model — matches homologation papers and entry form'},
+   {ref:'ID-03',text:'Chassis / VIN number — present, legible, matches logbook'},
+   {ref:'ID-04',text:'Engine number — present, legible, matches logbook (if required by regulations)'},
+   {ref:'ID-05',text:'Logbook / vehicle passport — present, current, correctly signed',measure:'Expiry'},
+   {ref:'ID-06',text:'Class / category markings — correct colour, size, position per regulations'},
+   {ref:'ID-07',text:'Sponsor / livery decals — no prohibited logos or conflicts with series regulations'},
+  ]},
+  {label:'Driver Documentation',items:[
+   {ref:'DOC-01',text:'Racing licence — original, correct grade for event, in-date',measure:'Expiry'},
+   {ref:'DOC-02',text:'Club / association membership — valid for series',measure:'Expiry'},
+   {ref:'DOC-03',text:'Medical declaration — current if required by regulations',measure:'Date'},
+   {ref:'DOC-04',text:'Entrant licence (if separate from driver) — valid',measure:'Expiry'},
+  ]},
+ ]
+},
+{id:'weight',title:'Weight & Dimensions',icon:'⚖️',
+ info:'All weight checks must be performed with the driver in race trim (suit, helmet, HANS). Minimum weight must be met with no ballast adjustment available after weighing.',
+ groups:[
+  {label:'Weight',items:[
+   {ref:'WT-01',text:'Minimum weight (car + driver in race trim) — meets or exceeds series minimum',measure:'Min (kg)'},
+   {ref:'WT-02',text:'Weight without driver — noted for record',measure:'Weight (kg)'},
+   {ref:'WT-03',text:'Ballast — securely mounted, correct weight, correct position per regulations',measure:'Ballast (kg)'},
+   {ref:'WT-04',text:'Ballast mounting — each piece independently secured, minimum two fasteners',},
+  ]},
+  {label:'Dimensions',items:[
+   {ref:'DIM-01',text:'Overall width — within maximum permitted per regulations',measure:'Max (mm)'},
+   {ref:'DIM-02',text:'Overall height — within maximum permitted',measure:'Max (mm)'},
+   {ref:'DIM-03',text:'Front overhang — within limits',measure:'Max (mm)'},
+   {ref:'DIM-04',text:'Rear overhang — within limits',measure:'Max (mm)'},
+   {ref:'DIM-05',text:'Ride height (front) — within minimum limits if specified',measure:'Min (mm)'},
+   {ref:'DIM-06',text:'Ride height (rear) — within minimum limits if specified',measure:'Min (mm)'},
+  ]},
+ ]
+},
+{id:'safety',title:'Safety Equipment — Driver',icon:'🪖',
+ info:'All driver safety equipment must hold valid homologation at the time of the event. Items past expiry date will result in a FAIL. Check both the item and its documentation.',
+ groups:[
+  {label:'Helmet',items:[
+   {ref:'HEL-01',text:'Helmet standard — meets minimum required standard for series (e.g. FIA 8860, Snell SAH)',measure:'Standard'},
+   {ref:'HEL-02',text:'Helmet homologation / certification sticker — present and legible'},
+   {ref:'HEL-03',text:'Helmet expiry / age — within permitted age limit',measure:'Year'},
+   {ref:'HEL-04',text:'Helmet condition — no cracks, delamination, or previous severe impact damage'},
+   {ref:'HEL-05',text:'Visor — present, undamaged, correct tint for conditions if regulated'},
+   {ref:'HEL-06',text:'HANS clips / posts (if HANS required) — correctly fitted and undamaged'},
+  ]},
+  {label:'HANS / Head Restraint',items:[
+   {ref:'HNS-01',text:'HANS device — required by regulations — present and correct model',measure:'Model'},
+   {ref:'HNS-02',text:'HANS homologation sticker — present, not expired',measure:'Expiry'},
+   {ref:'HNS-03',text:'HANS tethers — correct length, undamaged, correct clips for helmet model'},
+   {ref:'HNS-04',text:'HANS tether anchor points on helmet — correct type, not damaged'},
+  ]},
+  {label:'Race Suit',items:[
+   {ref:'SUT-01',text:'Race suit fire rating — meets minimum standard (e.g. FIA 8856)',measure:'Standard'},
+   {ref:'SUT-02',text:'Race suit homologation tag — present, legible, not expired',measure:'Expiry'},
+   {ref:'SUT-03',text:'Race suit condition — no holes, burns, significant damage'},
+   {ref:'SUT-04',text:'Gloves — fire-rated, meet minimum standard',measure:'Standard'},
+   {ref:'SUT-05',text:'Boots — fire-rated, ankle protection, meet minimum standard',measure:'Standard'},
+   {ref:'SUT-06',text:'Balaclava — fire-rated if required by regulations',measure:'Standard'},
+   {ref:'SUT-07',text:'Underwear (top and bottom) — fire-rated if required',measure:'Standard'},
+  ]},
+  {label:'Harness / Seat Belt',items:[
+   {ref:'HAR-01',text:'Harness type — meets minimum standard required (e.g. FIA 8853/98)',measure:'Standard'},
+   {ref:'HAR-02',text:'Harness homologation date — within permitted lifespan (typically 5 years)',measure:'Expiry'},
+   {ref:'HAR-03',text:'Harness condition — no fraying, cuts, chemical contamination, or UV damage'},
+   {ref:'HAR-04',text:'All anchor points — minimum of 4-point harness, anchors to approved mounting points'},
+   {ref:'HAR-05',text:'Shoulder straps — 45–65° downward angle from shoulder to anchor'},
+   {ref:'HAR-06',text:'Lap straps — 45–80° downward angle from buckle to anchor'},
+   {ref:'HAR-07',text:'Crotch strap — fitted if required, correct routing'},
+   {ref:'HAR-08',text:'Buckle — quick-release type, unobstructed, correctly routed webbing'},
+  ]},
+  {label:'Seat',items:[
+   {ref:'SEA-01',text:'Seat type — FIA homologated if required by regulations',measure:'Standard'},
+   {ref:'SEA-02',text:'Seat homologation date — within permitted lifespan',measure:'Expiry'},
+   {ref:'SEA-03',text:'Seat mounting — to approved points, minimum required bolts, correct torque'},
+   {ref:'SEA-04',text:'Seat condition — no cracks, fractures, or damage to structural elements'},
+  ]},
+ ]
+},
+{id:'fvsafety',title:'Safety Equipment — Vehicle',icon:'🚨',
+ info:'Vehicle safety systems must be operational and correctly labelled. External kill switch must be operable by marshals without tools and clearly marked.',
+ groups:[
+  {label:'Fire Suppression',items:[
+   {ref:'FIR-01',text:'Fire suppression system — present if required by regulations',measure:'Type / Size'},
+   {ref:'FIR-02',text:'Bottles fully charged — within service date, pressure correct',measure:'Last Service'},
+   {ref:'FIR-03',text:'Nozzle positions — directed to engine bay and cockpit as required'},
+   {ref:'FIR-04',text:'Activation handle — in cockpit, labelled, unobstructed, correct colour (red)'},
+   {ref:'FIR-05',text:'System lines — not chafed, not kinked, no leaks'},
+  ]},
+  {label:'Electrical Kill Switch',items:[
+   {ref:'KIL-01',text:'Master kill switch — cuts ALL electrical circuits including alternator'},
+   {ref:'KIL-02',text:'Internal kill switch — clearly labelled, accessible to driver with harness on'},
+   {ref:'KIL-03',text:'External kill switch — marked with red spark symbol on white background, accessible without tools'},
+   {ref:'KIL-04',text:'External kill switch position — per regulations (typically at base of windscreen or similar)'},
+  ]},
+  {label:'Roll Protection',items:[
+   {ref:'ROL-01',text:'Roll over protection — present and compliant with regulations (roll hoop / cage)'},
+   {ref:'ROL-02',text:'Roll hoop — no cracks, undamaged, minimum height above drivers helmet'},
+   {ref:'ROL-03',text:'Roll hoop padding — fitted where required, undamaged, correct thickness'},
+   {ref:'ROL-04',text:'Roll cage triangulation (if full cage) — correct design, no missing bars'},
+  ]},
+  {label:'Safety Net / Restraints',items:[
+   {ref:'NET-01',text:'Safety net / arm restraints — fitted if required by regulations'},
+   {ref:'NET-02',text:'Safety net — covers door aperture, releases easily from inside'},
+   {ref:'NET-03',text:'Tow loop / recovery hook — present, marked, accessible from outside'},
+  ]},
+ ]
+},
+{id:'engine',title:'Engine & Drivetrain',icon:'⚙️',
+ info:'Engine specifications must match homologation documents. Seals must be intact on sealed components. Any broken seals result in immediate disqualification.',
+ groups:[
+  {label:'Engine',items:[
+   {ref:'ENG-01',text:'Engine type — correct specification for class, matches logbook'},
+   {ref:'ENG-02',text:'Engine seals — intact on all sealed components (if applicable)'},
+   {ref:'ENG-03',text:'Carburettor / throttle body — correct specification, no modifications'},
+   {ref:'ENG-04',text:'Air intake / airbox — compliant, no unauthorised modifications'},
+   {ref:'ENG-05',text:'Exhaust system — correct type, noise compliant (test if required)',measure:'dB reading'},
+   {ref:'ENG-06',text:'Engine oil — correct specification, no leaks visible'},
+   {ref:'ENG-07',text:'Coolant — correct, no leaks visible'},
+  ]},
+  {label:'Fuel System',items:[
+   {ref:'FUL-01',text:'Fuel type — correct specification for class (sample if required)',measure:'RON / Type'},
+   {ref:'FUL-02',text:'Fuel tank — correct specification, correctly mounted',measure:'Capacity (L)'},
+   {ref:'FUL-03',text:'Fuel lines — compliant specification, no leaks'},
+   {ref:'FUL-04',text:'Fuel cap — secure, no leaks'},
+  ]},
+  {label:'Gearbox & Transmission',items:[
+   {ref:'GBX-01',text:'Gearbox type — compliant with regulations'},
+   {ref:'GBX-02',text:'Gearbox seals — intact (if sealed series)'},
+   {ref:'GBX-03',text:'Final drive ratio — compliant with regulations (if controlled)'},
+   {ref:'GBX-04',text:'Differential — compliant type, seals intact if sealed'},
+  ]},
+ ]
+},
+{id:'chassis',title:'Chassis, Bodywork & Aero',icon:'🏎',
+ info:'Bodywork and aerodynamic devices must comply with the dimensional regulations for the class. Any non-standard or modified components must be supported by written approval.',
+ groups:[
+  {label:'Chassis',items:[
+   {ref:'CHS-01',text:'Chassis — correct homologated specification, no structural modifications'},
+   {ref:'CHS-02',text:'Chassis number / plate — present, legible, matches logbook'},
+   {ref:'CHS-03',text:'Crash structures — present, compliant, not previously damaged beyond limits'},
+   {ref:'CHS-04',text:'Cockpit opening — meets minimum egress dimensions per regulations',measure:'Min (mm)'},
+   {ref:'CHS-05',text:'Cockpit padding / head surround — fitted where required, FIA approved if specified'},
+  ]},
+  {label:'Bodywork',items:[
+   {ref:'BDY-01',text:'Front bodywork / nose — compliant profile, no prohibited modifications'},
+   {ref:'BDY-02',text:'Rear bodywork — compliant, no prohibited modifications'},
+   {ref:'BDY-03',text:'Undertray / floor — compliant specification, correct material if regulated'},
+   {ref:'BDY-04',text:'Side pods — compliant shape and size'},
+   {ref:'BDY-05',text:'Bodywork secure — all panels mounted correctly, no loose items'},
+  ]},
+  {label:'Aerodynamics',items:[
+   {ref:'AER-01',text:'Front wing — compliant profile and dimensions, no prohibited devices',measure:'Angle'},
+   {ref:'AER-02',text:'Rear wing — compliant profile and dimensions, no prohibited devices',measure:'Angle'},
+   {ref:'AER-03',text:'Wing end plates — compliant shape and size'},
+   {ref:'AER-04',text:'No active aerodynamic devices — passive only unless permitted'},
+   {ref:'AER-05',text:'No ground effect devices unless specifically permitted by regulations'},
+  ]},
+ ]
+},
+{id:'tyres',title:'Tyres & Wheels',icon:'🔵',
+ info:'Only approved tyre brands and compounds may be used. In controlled tyre series, tyres may be marked at scrutineering. Tyre stickers / markings must be intact.',
+ groups:[
+  {label:'Tyres',items:[
+   {ref:'TYR-01',text:'Tyre brand — approved supplier for series',measure:'Brand / Model'},
+   {ref:'TYR-02',text:'Tyre compound — correct compound for class if controlled',measure:'Compound'},
+   {ref:'TYR-03',text:'Tyre size (front) — correct per regulations',measure:'Size'},
+   {ref:'TYR-04',text:'Tyre size (rear) — correct per regulations',measure:'Size'},
+   {ref:'TYR-05',text:'Tyre markings — series markings intact, not tampered with'},
+   {ref:'TYR-06',text:'Tyre condition — no dangerous cuts, cord visible, or unsafe condition'},
+   {ref:'TYR-07',text:'Wet weather tyres — available if required by supplementary regulations'},
+  ]},
+  {label:'Wheels & Hubs',items:[
+   {ref:'WHL-01',text:'Wheel specification — compliant diameter and width',measure:'Size'},
+   {ref:'WHL-02',text:'Wheel material — compliant (steel / alloy as per regs)'},
+   {ref:'WHL-03',text:'Wheel nuts — all present and correctly torqued',measure:'Torque (Nm)'},
+   {ref:'WHL-04',text:'Wheel retaining devices — retention clips or tethers if required'},
+  ]},
+ ]
+},
+{id:'misc',title:'Miscellaneous & Electrical',icon:'⚡',
+ info:'All electrical systems must be safe and compliant. Data logging systems may not transmit data to the pits in real time unless permitted. Cameras must not obstruct driver view.',
+ groups:[
+  {label:'Electrical Systems',items:[
+   {ref:'ELC-01',text:'Battery — securely mounted, terminals protected, no risk of short circuit'},
+   {ref:'ELC-02',text:'Wiring — all securely routed, no exposed live conductors'},
+   {ref:'ELC-03',text:'Alternator / generator — compliant with regulations if specified'},
+   {ref:'ELC-04',text:'No active traction control / ABS unless specifically permitted'},
+   {ref:'ELC-05',text:'No launch control unless specifically permitted'},
+   {ref:'ELC-06',text:'No telemetry data transmission unless specifically permitted'},
+  ]},
+  {label:'Driver Aids',items:[
+   {ref:'AID-01',text:'Power steering — permitted / not permitted — confirm for class'},
+   {ref:'AID-02',text:'Electronic differential — compliant type if permitted'},
+   {ref:'AID-03',text:'Paddle shift / sequential shift — compliant if permitted'},
+  ]},
+  {label:'Cameras & Data',items:[
+   {ref:'CAM-01',text:'Onboard camera(s) — securely mounted, no obstruction to driver vision'},
+   {ref:'CAM-02',text:'Camera mounting — no risk of becoming loose and injuring driver'},
+   {ref:'CAM-03',text:'Data logger — compliant type, correctly mounted'},
+  ]},
+  {label:'Lights & Signals',items:[
+   {ref:'LGT-01',text:'Rain / wet weather light — fitted and operational if required by regulations'},
+   {ref:'LGT-02',text:'Cockpit warning lights — operational'},
+   {ref:'LGT-03',text:'Number plates / boards — correct size, font, colour, and position'},
+  ]},
+ ]
+},
+];
+
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+let state = {};  // key → {result:'pass'|'fail'|'na'|'', value:'', note:''}
+let activeSection = SECTIONS[0].id;
+
+function initState(){
+  SECTIONS.forEach(sec=>{
+    sec.groups.forEach(grp=>{
+      grp.items.forEach(item=>{
+        state[item.ref] = {result:'',value:'',note:''};
+      });
+    });
+  });
+}
+
+function allItems(){ return SECTIONS.flatMap(s=>s.groups.flatMap(g=>g.items)); }
+function countResult(r){ return allItems().filter(i=>state[i.ref]&&state[i.ref].result===r).length; }
+function secResults(sec){
+  let pass=0,fail=0,na=0,pending=0,total=0;
+  sec.groups.forEach(g=>g.items.forEach(item=>{
+    total++;
+    const r=state[item.ref]&&state[item.ref].result;
+    if(r==='pass')pass++;else if(r==='fail')fail++;else if(r==='na')na++;else pending++;
+  }));
+  return{pass,fail,na,pending,total};
+}
+
+function overallVerdict(){
+  const fails=countResult('fail');
+  const total=allItems().length;
+  const done=countResult('pass')+countResult('fail')+countResult('na');
+  if(fails>0)return'fail';
+  if(done===total)return'pass';
+  return'pending';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RENDER NAV
+// ═══════════════════════════════════════════════════════════
+function renderNav(){
+  const el=document.getElementById('navItems');
+  el.innerHTML=SECTIONS.map(sec=>{
+    const r=secResults(sec);
+    const cls=(r.fail>0)?'has-fail':(r.pending===0&&r.total>0)?'all-pass':'';
+    const isActive=sec.id===activeSection;
+    let badges='';
+    if(r.pass>0)badges+=`<span class="sc-badge scb-pass">${r.pass} Pass</span>`;
+    if(r.fail>0)badges+=`<span class="sc-badge scb-fail">${r.fail} Fail</span>`;
+    if(r.na>0)badges+=`<span class="sc-badge scb-na">${r.na} N/A</span>`;
+    if(r.pending>0)badges+=`<span class="sc-badge scb-pending">${r.pending} Pending</span>`;
+    return `<div class="nav-card ${cls} ${isActive?'active':''}" onclick="switchSection('${sec.id}')">
+      <div class="nc-top"><span class="nc-title">${sec.icon} ${sec.title}</span><span class="nc-count">${r.total} items</span></div>
+      <div class="nc-badges">${badges||'<span class="sc-badge scb-pending">Not started</span>'}</div>
+    </div>`;
+  }).join('');
+
+  // score
+  const pass=countResult('pass'),fail=countResult('fail'),na=countResult('na');
+  const total=allItems().length;
+  document.getElementById('sbScore').innerHTML=`${pass+na} <em>/</em> ${total}`;
+
+  // overall pill
+  const v=overallVerdict();
+  const pill=document.getElementById('overallPill');
+  pill.className='result-pill '+(v==='pass'?'rp-pass':v==='fail'?'rp-fail':'rp-pending');
+  pill.textContent=v==='pass'?'✓ PASSED':v==='fail'?'✕ FAILED':'PENDING';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SWITCH SECTION
+// ═══════════════════════════════════════════════════════════
+function switchSection(id){
+  activeSection=id;
+  renderNav();
+  if(id==='summary'){renderSummary();return;}
+  renderSection();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RENDER SECTION
+// ═══════════════════════════════════════════════════════════
+function renderSection(){
+  const sec=SECTIONS.find(s=>s.id===activeSection);
+  if(!sec)return;
+  const r=secResults(sec);
+  const main=document.getElementById('mainContent');
+
+  const groupsHTML=sec.groups.map(grp=>{
+    const rows=grp.items.map(item=>{
+      const ck=state[item.ref]||{};
+      const rowCls=ck.result==='pass'?'r-pass':ck.result==='fail'?'r-fail':ck.result==='na'?'':'';
+      return `<tr class="check-row ${rowCls}" id="row-${item.ref}">
+        <td class="cr-ref">${item.ref}</td>
+        <td class="cr-item">${item.text}${item.measure?`<br><span style="font-family:var(--fm);font-size:10px;color:var(--dim);">Measure / Record: ${item.measure}</span>`:''}</td>
+        <td class="cr-value"><input type="text" placeholder="Record value…" value="${ck.value||''}" onchange="updateState('${item.ref}','value',this.value)"></td>
+        <td class="cr-result"><div class="result-sel">
+          <button class="rs-btn rs-pass ${ck.result==='pass'?'active':''}" onclick="setResult('${item.ref}','pass')">PASS</button>
+          <button class="rs-btn rs-fail ${ck.result==='fail'?'active':''}" onclick="setResult('${item.ref}','fail')">FAIL</button>
+          <button class="rs-btn rs-na ${ck.result==='na'?'active':''}" onclick="setResult('${item.ref}','na')">N/A</button>
+        </div></td>
+        <td class="cr-note"><input type="text" placeholder="Note…" value="${ck.note||''}" onchange="updateState('${item.ref}','note',this.value)"></td>
+      </tr>`;
+    }).join('');
+
+    return `<div class="check-group">
+      <div class="cg-hdr"><span class="cg-hdr-title">${grp.label}</span><span class="cg-hdr-count">${grp.items.length} items</span></div>
+      <table class="check-table">
+        <thead class="ct-head"><tr>
+          <th style="width:60px;">Ref</th><th>Requirement</th><th style="width:130px;">Measured / Recorded</th>
+          <th style="width:140px;">Result</th><th style="width:130px;">Notes</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  }).join('');
+
+  main.innerHTML=`<div class="sec-detail">
+    <div class="sd-header">
+      <div>
+        <div class="sdh-kicker">Section ${SECTIONS.findIndex(s=>s.id===activeSection)+1} of ${SECTIONS.length}</div>
+        <div class="sdh-title">${sec.icon} ${sec.title}</div>
+        <div class="sdh-meta">${r.pass} pass · ${r.fail} fail · ${r.na} N/A · ${r.pending} pending</div>
+      </div>
+      <div class="sdh-right">
+        <button class="tbtn ghost" onclick="passAll('${sec.id}')">✓ Pass All</button>
+        <button class="tbtn ghost" onclick="clearSec('${sec.id}')">↺ Clear</button>
+        ${activeSection!==SECTIONS[SECTIONS.length-1].id?`<button class="tbtn blue" onclick="nextSec()">Next →</button>`:''}
+      </div>
+    </div>
+    ${sec.info?`<div style="padding:0 22px;margin-top:14px;"><div class="reg-info"><strong>📋 Inspector Note:</strong> ${sec.info}</div></div>`:''}
+    <div class="sd-body">${groupsHTML}</div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SUMMARY
+// ═══════════════════════════════════════════════════════════
+function showSummary(){
+  activeSection='summary';
+  renderNav();
+  renderSummary();
+}
+
+function renderSummary(){
+  const pass=countResult('pass'),fail=countResult('fail'),na=countResult('na');
+  const total=allItems().length,pending=total-pass-fail-na;
+  const verdict=overallVerdict();
+  const fails=allItems().filter(i=>state[i.ref]&&state[i.ref].result==='fail');
+  const main=document.getElementById('mainContent');
+
+  const verdictHTML=verdict==='pass'
+    ?`<div class="overall-verdict ov-pass"><div class="ov-icon">✅</div><div><div class="ov-label">VEHICLE PASSED SCRUTINEERING</div><div class="ov-sub">All checks passed. Vehicle is cleared to compete.</div></div></div>`
+    :verdict==='fail'
+    ?`<div class="overall-verdict ov-fail"><div class="ov-icon">❌</div><div><div class="ov-label">VEHICLE FAILED SCRUTINEERING</div><div class="ov-sub">${fail} item${fail!==1?'s':''} failed. Vehicle may not compete until all fails are rectified and re-inspected.</div></div></div>`
+    :`<div class="overall-verdict ov-pending"><div class="ov-icon">⏳</div><div><div class="ov-label">INSPECTION INCOMPLETE</div><div class="ov-sub">${pending} item${pending!==1?'s':''} still pending. Complete all sections before issuing a result.</div></div></div>`;
+
+  main.innerHTML=`<div class="summary-page">
+    <div class="sum-hero">
+      <div class="sh-title">SCRUTINEERING RESULT</div>
+      <div class="sh-sub">${document.getElementById('f-car').value||'Car —'} · ${document.getElementById('f-driver').value||'Driver —'} · ${document.getElementById('f-event').value||'Event —'}</div>
+      <div class="sh-stats">
+        <div class="sh-stat"><div class="sv sv-pass">${pass}</div><div class="sl">Pass</div></div>
+        <div class="sh-stat"><div class="sv sv-fail">${fail}</div><div class="sl">Fail</div></div>
+        <div class="sh-stat"><div class="sv sv-na">${na}</div><div class="sl">N/A</div></div>
+        <div class="sh-stat"><div class="sv sv-pend">${pending}</div><div class="sl">Pending</div></div>
+      </div>
+    </div>
+
+    ${verdictHTML}
+
+    ${fails.length>0?`<div class="fails-list">
+      <div class="fl-hdr">❌ Failed Items — Must Be Rectified Before Competition (${fails.length})</div>
+      ${fails.map(item=>{
+        const ck=state[item.ref]||{};
+        const sec=SECTIONS.find(s=>s.groups.some(g=>g.items.includes(item)));
+        return `<div class="fl-row">
+          <div class="fl-ref">${item.ref}</div>
+          <div><div class="fl-text">${item.text}</div><div class="fl-sec">${sec?sec.title:''} ${ck.note?'· Note: '+ck.note:''}</div></div>
+        </div>`;
+      }).join('')}
+    </div>`:''}
+
+    <div class="result-table-wrap">
+      <table class="result-table">
+        <thead><tr><th>Section</th><th>Pass</th><th>Fail</th><th>N/A</th><th>Pending</th><th>Result</th></tr></thead>
+        <tbody>${SECTIONS.map(sec=>{
+          const r=secResults(sec);
+          const v=r.fail>0?'FAIL':r.pending===0&&r.total>0?'PASS':'PENDING';
+          const vc=r.fail>0?'var(--fail)':r.pending===0&&r.total>0?'var(--pass)':'var(--warn)';
+          return `<tr>
+            <td style="font-weight:600;">${sec.icon} ${sec.title}</td>
+            <td style="color:var(--pass);font-family:var(--fm);">${r.pass}</td>
+            <td style="color:${r.fail>0?'var(--fail)':'var(--muted)'};font-family:var(--fm);">${r.fail}</td>
+            <td style="color:var(--muted);font-family:var(--fm);">${r.na}</td>
+            <td style="color:var(--warn);font-family:var(--fm);">${r.pending}</td>
+            <td><span style="font-family:var(--fm);font-size:10px;font-weight:700;color:${vc};">${v}</span></td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>
+    </div>
+
+    <div class="signoff-grid">
+      <div class="so-box">
+        <div class="so-title">Scrutineer / Assessor</div>
+        <div class="so-fields">
+          <div><label>Full Name</label><input type="text" id="so-sname" placeholder="Name"></div>
+          <div><label>Signature (type)</label><input type="text" id="so-ssig" placeholder="Type full name as signature"></div>
+          <div><label>Date & Time</label><input type="datetime-local" id="so-sdate"></div>
+        </div>
+      </div>
+      <div class="so-box">
+        <div class="so-title">Lead Learner</div>
+        <div class="so-fields">
+          <div><label>Full Name</label><input type="text" id="so-lname" placeholder="Name"></div>
+          <div><label>Signature (type)</label><input type="text" id="so-lsig" placeholder="Type full name as signature"></div>
+          <div><label>Date</label><input type="date" id="so-ldate"></div>
+        </div>
+      </div>
+    </div>
+    <button class="tbtn blue" style="font-size:13px;padding:10px 24px;" onclick="generatePDF()">⬇ Download Scrutineering Certificate PDF</button>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  STATE HELPERS
+// ═══════════════════════════════════════════════════════════
+function setResult(ref,result){
+  if(!state[ref])state[ref]={result:'',value:'',note:''};
+  state[ref].result=result;
+  const row=document.getElementById('row-'+ref);
+  if(row){
+    row.classList.remove('r-pass','r-fail','r-na');
+    if(result==='pass')row.classList.add('r-pass');
+    else if(result==='fail')row.classList.add('r-fail');
+    const btns=row.querySelectorAll('.rs-btn');
+    btns.forEach(b=>{
+      b.classList.remove('active');
+      if((result==='pass'&&b.classList.contains('rs-pass'))||(result==='fail'&&b.classList.contains('rs-fail'))||(result==='na'&&b.classList.contains('rs-na')))b.classList.add('active');
+    });
+  }
+  renderNav();
+}
+function updateState(ref,key,val){if(!state[ref])state[ref]={result:'',value:'',note:''};state[ref][key]=val;}
+function passAll(secId){
+  const sec=SECTIONS.find(s=>s.id===secId);
+  if(!sec)return;
+  sec.groups.forEach(g=>g.items.forEach(item=>{if(!state[item.ref])state[item.ref]={result:'',value:'',note:''};state[item.ref].result='pass';}));
+  renderSection();renderNav();
+}
+function clearSec(secId){
+  const sec=SECTIONS.find(s=>s.id===secId);
+  if(!sec)return;
+  if(!confirm('Clear all results in this section?'))return;
+  sec.groups.forEach(g=>g.items.forEach(item=>{state[item.ref]={result:'',value:'',note:''};}));
+  renderSection();renderNav();
+}
+function nextSec(){const idx=SECTIONS.findIndex(s=>s.id===activeSection);if(idx<SECTIONS.length-1)switchSection(SECTIONS[idx+1].id);else showSummary();}
+
+// ═══════════════════════════════════════════════════════════
+//  PDF
+// ═══════════════════════════════════════════════════════════
+function generatePDF(){
+  const btn=document.getElementById('pdfBtn');
+  btn.textContent='⏳ Generating…';btn.disabled=true;
+  setTimeout(()=>{
+    try{
+      const{jsPDF}=window.jspdf;
+      const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+      const PW=210,PH=297,ML=13,MR=13,CW=PW-ML-MR;
+      let y=14,pg=1;
+      const v={car:document.getElementById('f-car').value,driver:document.getElementById('f-driver').value,cls:document.getElementById('f-class').value,series:document.getElementById('f-series').value,event:document.getElementById('f-event').value,date:document.getElementById('f-date').value,scrut:document.getElementById('f-scrut').value,learner:document.getElementById('f-learner').value};
+      const INK=[10,14,26],INK2=[26,31,46],BLUE=[26,106,199],BLUE_L=[96,165,250];
+      const DARK=[26,31,46],MID=[107,114,128],DIM=[156,163,175],RULE=[221,225,233];
+      const WHITE=[255,255,255],BG=[240,242,245];
+      const PASS=[22,163,74],FAIL=[220,38,38],NA=[107,114,128],WARN=[217,119,6];
+      const PALE_GREEN=[240,253,244],PALE_RED=[254,242,242],PALE_BG=[247,248,250];
+
+      function hdr(){doc.setFillColor(...INK);doc.rect(0,0,PW,10,'F');doc.setFillColor(...BLUE);doc.rect(0,0,PW,2,'F');doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...DIM);doc.text('SCRUTINEERING  |  '+(v.car||'—')+'  |  '+(v.driver||'—')+'  |  '+(v.event||'—'),ML,7);doc.setTextColor(...BLUE_L);doc.text('Pg '+pg,PW-MR,7,{align:'right'});y=15;}
+      function ftr(){doc.setFillColor(...INK);doc.rect(0,PH-8,PW,8,'F');doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...MID);doc.text('Level 3 Motorsport — Scrutineering & Technical Compliance',ML,PH-3);doc.text(new Date().toLocaleDateString('en-GB'),PW-MR,PH-3,{align:'right'});}
+      function np(n){if(y+n>PH-12){ftr();doc.addPage();pg++;hdr();}}
+
+      // COVER
+      doc.setFillColor(...INK);doc.rect(0,0,PW,PH,'F');
+      doc.setFillColor(...BLUE);doc.rect(0,0,PW,3,'F');
+      doc.setFillColor(...INK2);doc.rect(0,3,PW,PH-3,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...BLUE_L);doc.text('LEVEL 3 MOTORSPORT — TECHNICAL INSPECTION',ML,46);
+      doc.setFontSize(44);doc.setTextColor(255,255,255);doc.text('SCRUTINEERING',ML,76);
+      doc.setTextColor(...BLUE_L);doc.text('CERTIFICATE',ML,100);
+      doc.setFontSize(10);doc.setTextColor(...MID);doc.setFont('helvetica','normal');doc.text('Technical compliance check — Motorsport UK / MSA regulations',ML,112);
+
+      // Verdict box
+      const verdict=overallVerdict();
+      const vColor=verdict==='pass'?PASS:verdict==='fail'?FAIL:WARN;
+      const vText=verdict==='pass'?'PASSED':verdict==='fail'?'FAILED':'INCOMPLETE';
+      doc.setFillColor(...vColor);doc.rect(ML,126,CW,22,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(22);doc.setTextColor(255,255,255);doc.text(vText,PW/2,141,{align:'center'});
+
+      // Details
+      doc.setFillColor(22,28,44);doc.rect(ML,156,CW,88,'F');
+      doc.setDrawColor(...BLUE);doc.setLineWidth(0.4);doc.rect(ML,156,CW,88,'S');doc.setLineWidth(0.1);
+      doc.setFillColor(...BLUE);doc.rect(ML,156,CW,8,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(255,255,255);doc.text('VEHICLE & EVENT DETAILS',ML+4,161.5);
+      const details=[['Car Number',v.car],['Driver',v.driver],['Class / Category',v.cls],['Series',v.series],['Event',v.event],['Date',v.date],['Scrutineer',v.scrut],['Lead Learner',v.learner]];
+      details.forEach(([l,val],i)=>{const cx=i<4?ML+4:ML+CW/2+4;const fy=170+(i%4)*15;doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(l,cx,fy);doc.setFont('helvetica','bold');doc.setTextColor(210,220,235);doc.text(val||'—',cx,fy+5);});
+
+      // Stats
+      const pass=countResult('pass'),fail=countResult('fail'),na=countResult('na'),total=allItems().length;
+      doc.setFillColor(16,20,32);doc.rect(ML,252,CW,16,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...PASS);doc.text(pass+' Pass',ML+4,261);doc.setTextColor(...FAIL);doc.text(fail+' Fail',ML+38,261);doc.setTextColor(...NA);doc.text(na+' N/A',ML+68,261);doc.setTextColor(...WARN);doc.text((total-pass-fail-na)+' Pending',ML+96,261);
+      ftr();
+
+      // SECTIONS
+      SECTIONS.forEach(sec=>{
+        doc.addPage();pg++;hdr();
+        // Section banner
+        doc.setFillColor(...INK2);doc.rect(ML,y,CW,11,'F');
+        doc.setFillColor(...BLUE);doc.rect(ML,y,3,11,'F');
+        doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...BLUE_L);
+        doc.text((sec.icon+' '+sec.title).toUpperCase(),ML+6,y+7.5);
+        y+=14;
+
+        sec.groups.forEach(grp=>{
+          np(10);
+          doc.setFillColor(235,238,245);doc.rect(ML,y,CW,8,'F');
+          doc.setDrawColor(...BLUE);doc.rect(ML,y,2,8,'F');
+          doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...INK2);
+          doc.text(grp.label.toUpperCase(),ML+5,y+5.5);y+=11;
+
+          grp.items.forEach(item=>{
+            const ck=state[item.ref]||{};
+            const lines=doc.splitTextToSize(item.text+(item.measure?' ['+item.measure+']':''),CW-52);
+            const rh=Math.max(8,lines.length*4+3);np(rh+2);
+            let bg=WHITE;
+            if(ck.result==='pass')bg=PALE_GREEN;
+            else if(ck.result==='fail')bg=PALE_RED;
+            else if(ck.result==='na')bg=PALE_BG;
+            doc.setFillColor(...bg);doc.rect(ML,y,CW,rh,'F');
+            doc.setDrawColor(...RULE);doc.rect(ML,y,CW,rh,'S');
+            // ref
+            doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(item.ref,ML+2,y+rh/2+1);
+            // text
+            doc.setFontSize(7.5);doc.setTextColor(ck.result==='pass'?150:DARK[0],ck.result==='pass'?150:DARK[1],ck.result==='pass'?150:DARK[2]);
+            lines.forEach((l,li)=>doc.text(l,ML+20,y+4.5+li*4));
+            // value
+            if(ck.value){doc.setFont('helvetica','italic');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(ck.value,ML+CW-55,y+rh/2+1);}
+            // result badge
+            const rc=ck.result==='pass'?PASS:ck.result==='fail'?FAIL:ck.result==='na'?NA:DIM;
+            doc.setFillColor(...(ck.result==='pass'?PALE_GREEN:ck.result==='fail'?PALE_RED:PALE_BG));
+            doc.rect(ML+CW-24,y+rh/2-3.5,22,7,'F');
+            doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...rc);
+            doc.text(ck.result?ck.result.toUpperCase():'—',ML+CW-13,y+rh/2+1,{align:'center'});
+            if(ck.note){y+=rh;np(4);doc.setFont('helvetica','italic');doc.setFontSize(6.5);doc.setTextColor(...MID);doc.text('↳ '+ck.note,ML+20,y+3);y+=4;}
+            else y+=rh;
+          });
+          y+=3;
+        });
+        ftr();
+      });
+
+      // SUMMARY
+      doc.addPage();pg++;hdr();
+      doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(...BLUE);doc.text('INSPECTION SUMMARY',ML,y+6);y+=14;
+      doc.autoTable({startY:y,head:[['Section','Pass','Fail','N/A','Pending','Result']],
+        body:SECTIONS.map(sec=>{const r=secResults(sec);const v2=r.fail>0?'FAIL':r.pending===0&&r.total>0?'PASS':'PENDING';return[sec.icon+' '+sec.title,r.pass,r.fail,r.na,r.pending,v2];}),
+        margin:{left:ML,right:MR},tableWidth:CW,
+        styles:{fontSize:8.5,cellPadding:3,textColor:DARK,lineColor:RULE,lineWidth:0.1},
+        headStyles:{fillColor:INK,textColor:WHITE,fontStyle:'bold',fontSize:8},
+        columnStyles:{1:{textColor:PASS},2:{textColor:FAIL},5:{fontStyle:'bold'}},
+        alternateRowStyles:{fillColor:BG},
+      });y=doc.lastAutoTable.finalY+8;
+      np(30);
+      doc.setFillColor(...BG);doc.rect(ML,y,CW,28,'F');doc.setDrawColor(...RULE);doc.rect(ML,y,CW,28,'S');
+      doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...BLUE);doc.text('SIGN-OFF',ML+4,y+7);
+      const sf=CW/4;
+      [['Scrutineer/Assessor','so-sname'],['Signature','so-ssig'],['Date & Time','so-sdate'],['Lead Learner','so-lname']].forEach(([l,id],i)=>{
+        const sx=ML+4+i*sf;const val=(document.getElementById(id)&&document.getElementById(id).value)||'';
+        doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(l,sx,y+14);
+        doc.setFont('helvetica','bold');doc.setTextColor(...DARK);doc.text(val||'—',sx,y+20);
+        doc.setDrawColor(...RULE);doc.line(sx,y+24,sx+sf-4,y+24);
+      });
+      ftr();
+      const car=(v.car||'Car').replace(/[^a-z0-9]/gi,'_');const date=v.date||new Date().toISOString().slice(0,10);
+      doc.save('Scrutineering_'+car+'_'+date+'.pdf');
+    }catch(err){alert('PDF error: '+err.message);console.error(err);}
+    btn.textContent='⬇ Download Certificate';btn.disabled=false;
+  },60);
+}
+
+// INIT
+initState();renderNav();renderSection();
+</script>
+</body>
+</html>

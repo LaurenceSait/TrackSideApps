@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Incident & Near-Miss Report — Level 3 Motorsport</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;500;600;700&family=Noto+Sans+Mono:wght@400;500&family=Bebas+Neue&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --bg:#F2F4F7;--surface:#FFFFFF;--s2:#F7F9FC;--s3:#EDF0F7;--s4:#E2E6F0;
+  --ink:#07090F;--ink2:#111828;--muted:#64748B;--dim:#94A3B8;--rule:#CBD5E1;--rule2:#B0BCCF;
+  --text:#1E293B;--text2:#475569;
+  --red:#991B1B;--red2:#DC2626;--red3:#EF4444;--red-bg:#FEF2F2;--red-pale:#FFF5F5;--red-border:rgba(220,38,38,0.25);
+  --amber:#92400E;--amber2:#D97706;--amber-bg:#FFFBEB;--amber-border:rgba(217,119,6,0.25);
+  --green:#166534;--green2:#16A34A;--green-bg:#F0FDF4;--green-border:rgba(22,163,74,0.25);
+  --blue:#1E40AF;--blue2:#2563EB;--blue-bg:#EFF6FF;--blue-border:rgba(37,99,235,0.25);
+  --slate:#334155;
+  --fh:'Noto Sans',sans-serif;--fm:'Noto Sans Mono',monospace;--fd:'Bebas Neue',cursive;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--fh);min-height:100vh;}
+
+/* TOPBAR */
+.topbar{height:54px;background:var(--ink);display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;z-index:300;box-shadow:0 2px 12px rgba(0,0,0,0.3);}
+.tb-left{display:flex;align-items:center;gap:12px;}
+.tb-badge{background:var(--red2);color:#fff;font-family:var(--fm);font-size:10px;letter-spacing:1px;padding:4px 9px;border-radius:3px;font-weight:600;}
+.tb-brand{font-family:var(--fd);font-size:20px;letter-spacing:2px;color:#fff;}
+.tb-brand em{color:#FCA5A5;font-style:normal;}
+.tb-sep{width:1px;height:16px;background:#222;}
+.tb-sub{font-family:var(--fm);font-size:10px;letter-spacing:1.5px;color:#555;text-transform:uppercase;}
+.tb-right{display:flex;align-items:center;gap:8px;}
+.tbtn{padding:7px 13px;border-radius:4px;font-family:var(--fm);font-size:10px;letter-spacing:0.5px;cursor:pointer;transition:all 0.12s;border:1px solid transparent;display:flex;align-items:center;gap:5px;}
+.tbtn.ghost{background:transparent;border-color:#333;color:#888;}
+.tbtn.ghost:hover{border-color:#555;color:#fff;}
+.tbtn.red{background:var(--red2);border-color:var(--red2);color:#fff;font-weight:700;}
+.tbtn.red:hover{background:var(--red3);}
+.tbtn.blue{background:var(--blue2);border-color:var(--blue2);color:#fff;font-weight:700;}
+.tbtn.blue:hover{background:#3B82F6;}
+
+/* REPORT HEADER */
+.report-header{background:var(--ink2);border-bottom:4px solid var(--red2);padding:18px 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;position:relative;overflow:hidden;}
+.report-header::after{content:'INCIDENT';position:absolute;right:-10px;top:-8px;font-family:var(--fd);font-size:110px;color:rgba(255,255,255,0.02);pointer-events:none;}
+.rh-kicker{font-family:var(--fm);font-size:9px;letter-spacing:3px;color:#FCA5A5;margin-bottom:4px;text-transform:uppercase;}
+.rh-title{font-family:var(--fd);font-size:clamp(26px,3vw,38px);letter-spacing:2px;color:#fff;line-height:1;}
+.rh-title em{color:#FCA5A5;font-style:normal;}
+.rh-fields{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;}
+.rf{display:flex;flex-direction:column;gap:3px;}
+.rf label{font-family:var(--fm);font-size:9px;letter-spacing:1.5px;color:#555;text-transform:uppercase;}
+.rf input,.rf select{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:3px;padding:6px 10px;color:#fff;font-family:var(--fh);font-size:13px;outline:none;transition:border-color 0.12s;min-width:130px;}
+.rf input:focus,.rf select:focus{border-color:#FCA5A5;}
+.rf select option{background:var(--ink2);}
+
+/* LAYOUT */
+.app{display:flex;min-height:calc(100vh - 54px);}
+
+/* SIDEBAR — report list */
+.sidebar{width:260px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--rule);position:sticky;top:54px;height:calc(100vh - 54px);overflow-y:auto;display:flex;flex-direction:column;}
+.sb-hdr{padding:12px 14px 10px;border-bottom:1px solid var(--rule);flex-shrink:0;}
+.sb-hdr-title{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--red2);text-transform:uppercase;margin-bottom:6px;}
+.new-report-btn{width:100%;padding:9px;background:var(--red-bg);border:1.5px dashed rgba(220,38,38,0.3);border-radius:4px;color:var(--red2);font-family:var(--fm);font-size:10px;cursor:pointer;letter-spacing:1px;transition:all 0.15s;font-weight:600;}
+.new-report-btn:hover{background:rgba(220,38,38,0.08);border-color:var(--red2);}
+.report-list{flex:1;overflow-y:auto;padding:6px;}
+.ri{padding:10px 12px;border-radius:6px;cursor:pointer;margin-bottom:4px;border:1px solid transparent;transition:all 0.12s;position:relative;}
+.ri:hover{background:var(--s2);border-color:var(--rule);}
+.ri.active{background:var(--red-pale);border-color:var(--red-border);}
+.ri-ref{font-family:var(--fm);font-size:9px;color:var(--dim);margin-bottom:2px;}
+.ri-title{font-weight:700;font-size:13px;color:var(--text2);}
+.ri.active .ri-title{color:var(--red2);}
+.ri-meta{font-family:var(--fm);font-size:9px;color:var(--dim);margin-top:2px;}
+.ri-type-badge{display:inline-block;margin-top:4px;font-family:var(--fm);font-size:9px;padding:2px 7px;border-radius:3px;font-weight:600;}
+.rtb-incident{background:var(--red-bg);color:var(--red2);}
+.rtb-nearmiss{background:var(--amber-bg);color:var(--amber2);}
+.rtb-dangerous{background:rgba(220,38,38,0.1);color:var(--red2);}
+.rtb-damage{background:var(--blue-bg);color:var(--blue2);}
+.ri-del{position:absolute;right:8px;top:8px;background:transparent;border:none;color:transparent;cursor:pointer;font-size:11px;}
+.ri:hover .ri-del{color:var(--dim);}
+.ri-del:hover{color:var(--red2)!important;}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;background:var(--bg);}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:450px;gap:12px;color:var(--muted);padding:40px;}
+.empty-state .icon{font-size:52px;opacity:0.25;}
+.empty-state h2{font-size:20px;font-weight:700;color:var(--dim);}
+.empty-state p{font-size:13px;text-align:center;line-height:1.6;max-width:360px;}
+
+/* REPORT EDITOR */
+.report-editor{padding:0 0 60px;animation:fd 0.18s ease;}
+@keyframes fd{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+.re-header{background:var(--surface);border-bottom:1px solid var(--rule);padding:16px 22px;position:sticky;top:0;z-index:10;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.reh-left .kicker{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--red2);margin-bottom:3px;text-transform:uppercase;}
+.reh-left .title{font-family:var(--fd);font-size:24px;letter-spacing:2px;color:var(--ink);}
+.reh-right{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;}
+.sev-badge{font-family:var(--fm);font-size:11px;padding:5px 12px;border-radius:3px;font-weight:700;letter-spacing:1px;}
+.sev-1{background:var(--blue-bg);color:var(--blue2);border:1px solid var(--blue-border);}
+.sev-2{background:var(--amber-bg);color:var(--amber2);border:1px solid var(--amber-border);}
+.sev-3{background:var(--red-bg);color:var(--red2);border:1px solid var(--red-border);}
+.sev-4{background:rgba(153,27,27,0.1);color:var(--red);border:1px solid rgba(153,27,27,0.3);}
+
+/* SECTIONS */
+.re-section{margin:16px 22px 0;}
+.sec-card{background:var(--surface);border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-bottom:12px;}
+.sc-hdr{background:var(--s2);padding:10px 16px;border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:8px;}
+.sc-hdr.red-hdr{background:var(--red-bg);border-bottom-color:rgba(220,38,38,0.15);}
+.sc-hdr.amber-hdr{background:var(--amber-bg);border-bottom-color:rgba(217,119,6,0.15);}
+.sc-hdr-icon{font-size:15px;}
+.sc-hdr-title{font-family:var(--fm);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;font-weight:600;}
+.sc-hdr.red-hdr .sc-hdr-title{color:var(--red2);}
+.sc-hdr.amber-hdr .sc-hdr-title{color:var(--amber2);}
+.sc-hdr-title.blue{color:var(--blue2);}
+.sc-hdr-title.slate{color:var(--slate);}
+.sc-body{padding:14px 16px;}
+
+/* FIELDS */
+.fg{display:grid;gap:10px;margin-bottom:10px;}
+.fg.c2{grid-template-columns:1fr 1fr;}
+.fg.c3{grid-template-columns:1fr 1fr 1fr;}
+.fg.c4{grid-template-columns:1fr 1fr 1fr 1fr;}
+.fg:last-child{margin-bottom:0;}
+.ff{display:flex;flex-direction:column;gap:4px;}
+.ff label{font-family:var(--fm);font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;}
+.ff input,.ff select,.ff textarea{background:var(--s3);border:1px solid var(--rule2);border-radius:4px;padding:8px 10px;color:var(--text);font-family:var(--fh);font-size:13px;outline:none;width:100%;transition:border-color 0.12s;}
+.ff input:focus,.ff select:focus,.ff textarea:focus{border-color:var(--red2);}
+.ff select option{background:var(--surface);}
+.ff textarea{resize:vertical;min-height:80px;line-height:1.6;font-size:12px;}
+.ff.full{grid-column:1/-1;}
+.ff input[type=time]{font-family:var(--fm);}
+
+/* CHECKBOX GRID */
+.cb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;}
+.cb-item{display:flex;align-items:center;gap:8px;background:var(--s3);border:1px solid var(--rule2);border-radius:4px;padding:8px 10px;cursor:pointer;transition:all 0.12s;}
+.cb-item:hover{border-color:var(--rule);}
+.cb-item.checked{background:var(--red-bg);border-color:var(--red-border);}
+.cb-box{width:16px;height:16px;border:2px solid var(--rule2);border-radius:3px;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.12s;}
+.cb-item.checked .cb-box{background:var(--red2);border-color:var(--red2);}
+.cb-tick{color:#fff;font-size:10px;font-weight:700;}
+.cb-label{font-size:12px;color:var(--text2);}
+.cb-item.checked .cb-label{color:var(--red2);font-weight:600;}
+
+/* SEVERITY SELECTOR */
+.sev-selector{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.sev-opt{border-radius:6px;padding:12px;cursor:pointer;border:2px solid transparent;transition:all 0.15s;text-align:center;}
+.sev-opt:hover{transform:translateY(-1px);}
+.sev-opt.sel{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,0.1);}
+.so-1{background:var(--blue-bg);border-color:var(--blue-border);}
+.so-1.sel{border-color:var(--blue2);box-shadow:0 4px 12px rgba(37,99,235,0.15);}
+.so-2{background:var(--amber-bg);border-color:var(--amber-border);}
+.so-2.sel{border-color:var(--amber2);box-shadow:0 4px 12px rgba(217,119,6,0.2);}
+.so-3{background:var(--red-bg);border-color:var(--red-border);}
+.so-3.sel{border-color:var(--red2);box-shadow:0 4px 12px rgba(220,38,38,0.2);}
+.so-4{background:rgba(127,0,0,0.05);border-color:rgba(153,27,27,0.2);}
+.so-4.sel{border-color:var(--red);box-shadow:0 4px 12px rgba(153,27,27,0.2);}
+.so-num{font-family:var(--fd);font-size:26px;line-height:1;margin-bottom:3px;}
+.so-1 .so-num{color:var(--blue2);}
+.so-2 .so-num{color:var(--amber2);}
+.so-3 .so-num{color:var(--red2);}
+.so-4 .so-num{color:var(--red);}
+.so-label{font-family:var(--fm);font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.so-1 .so-label{color:var(--blue2);}
+.so-2 .so-label{color:var(--amber2);}
+.so-3 .so-label{color:var(--red2);}
+.so-4 .so-label{color:var(--red);}
+.so-desc{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.3;}
+
+/* 5 WHYS */
+.why-list{display:flex;flex-direction:column;gap:6px;}
+.why-row{display:flex;gap:8px;align-items:flex-start;}
+.why-num{font-family:var(--fm);font-size:10px;color:var(--red2);font-weight:700;min-width:24px;margin-top:10px;}
+.why-input{flex:1;background:var(--s3);border:1px solid var(--rule2);border-radius:4px;padding:8px 10px;color:var(--text);font-family:var(--fh);font-size:13px;outline:none;line-height:1.5;}
+.why-input:focus{border-color:var(--red2);}
+
+/* ACTION TABLE */
+.action-table{width:100%;border-collapse:collapse;}
+.action-table th{background:var(--s3);font-family:var(--fm);font-size:9px;letter-spacing:1.2px;text-transform:uppercase;padding:7px 10px;text-align:left;color:var(--muted);border-bottom:1px solid var(--rule);}
+.action-table td{padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:middle;}
+.action-table tr:last-child td{border-bottom:none;}
+.action-table td input,.action-table td select{width:100%;background:var(--s3);border:1px solid var(--rule2);border-radius:3px;padding:5px 7px;color:var(--text);font-family:var(--fh);font-size:12px;outline:none;}
+.action-table td input:focus,.action-table td select:focus{border-color:var(--red2);}
+.action-table td select option{background:var(--surface);}
+.add-action-btn{display:flex;align-items:center;gap:5px;padding:7px 12px;background:transparent;border:1px dashed var(--rule2);border-radius:4px;color:var(--muted);font-family:var(--fm);font-size:10px;cursor:pointer;transition:all 0.12s;margin-top:8px;}
+.add-action-btn:hover{border-color:var(--red2);color:var(--red2);}
+.del-row-btn{background:transparent;border:none;color:var(--dim);cursor:pointer;padding:3px 5px;border-radius:3px;font-size:11px;}
+.del-row-btn:hover{color:var(--red2);}
+
+/* RIDDOR INFO BOX */
+.riddor-box{background:var(--red-bg);border:1px solid var(--red-border);border-left:3px solid var(--red2);border-radius:5px;padding:10px 14px;margin-bottom:12px;}
+.rb-title{font-family:var(--fm);font-size:9px;letter-spacing:1.5px;color:var(--red2);text-transform:uppercase;font-weight:700;margin-bottom:4px;}
+.rb-text{font-size:12px;color:var(--red);line-height:1.6;}
+
+/* SIGN OFF */
+.signoff-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.so-box{background:var(--s2);border:1px solid var(--rule);border-radius:6px;padding:14px;}
+.sob-title{font-family:var(--fm);font-size:9px;letter-spacing:2px;color:var(--red2);text-transform:uppercase;margin-bottom:10px;}
+.sob-fields{display:flex;flex-direction:column;gap:7px;}
+.sob-fields label{font-family:var(--fm);font-size:9px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;}
+.sob-fields input{background:var(--surface);border:1px solid var(--rule2);border-radius:3px;padding:7px 10px;color:var(--text);font-family:var(--fh);font-size:13px;outline:none;width:100%;}
+.sob-fields input:focus{border-color:var(--red2);}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--rule2);border-radius:2px;}
+@media(max-width:760px){.sidebar{display:none;}.fg.c3,.fg.c4{grid-template-columns:1fr 1fr;}.fg.c2{grid-template-columns:1fr;}.signoff-grid{grid-template-columns:1fr;}.sev-selector{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="tb-left">
+    <div class="tb-badge">H&amp;S</div>
+    <div class="tb-brand">INCIDENT <em>&amp; NEAR-MISS</em></div>
+    <div class="tb-sep"></div>
+    <div class="tb-sub">Report Generator</div>
+  </div>
+  <div class="tb-right">
+    <button class="tbtn red" onclick="addReport()">+ New Report</button>
+    <button class="tbtn ghost" onclick="generatePDF()" id="pdfBtn">⬇ Export PDF</button>
+  </div>
+</div>
+
+<div class="report-header">
+  <div>
+    <div class="rh-kicker">Level 3 Motorsport — Health & Safety</div>
+    <div class="rh-title">INCIDENT &amp; <em>NEAR-MISS</em></div>
+  </div>
+  <div class="rh-fields">
+    <div class="rf"><label>Organisation / Centre</label><input type="text" id="f-org" placeholder="Organisation name"></div>
+    <div class="rf"><label>Location / Venue</label><input type="text" id="f-venue" placeholder="e.g. Brands Hatch Circuit"></div>
+    <div class="rf"><label>H&amp;S Officer / Manager</label><input type="text" id="f-hsm" placeholder="Name"></div>
+    <div class="rf"><label>Insurance Reference</label><input type="text" id="f-ins" placeholder="Policy / ref number"></div>
+  </div>
+</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="sb-hdr">
+      <div class="sb-hdr-title">▣ Reports</div>
+      <button class="new-report-btn" onclick="addReport()">+ NEW REPORT</button>
+    </div>
+    <div class="report-list" id="reportList"></div>
+  </aside>
+
+  <main class="main" id="mainContent">
+    <div class="empty-state">
+      <div class="icon">🔴</div>
+      <h2>No reports yet</h2>
+      <p>Press <strong style="color:var(--red2)">+ NEW REPORT</strong> to begin documenting an incident or near-miss.<br><br>Accurate and timely reporting is a legal requirement and essential for preventing future incidents.</p>
+    </div>
+  </main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════
+const REPORT_TYPES = ['Near-Miss','Minor Incident','Significant Incident','Dangerous Occurrence','Property / Vehicle Damage','Environmental','Safeguarding Concern'];
+const LOCATIONS = ['Workshop','Paddock','Pit Lane','On-Track / Trackside','Transporter / Loading Area','Spectator Area','Car Park','Hospitality Area','Other'];
+const CAUSE_CATS = ['Human Error','Equipment / Mechanical Failure','Environmental / Weather','Poor Communication','Inadequate Training','Insufficient Supervision','Non-compliance with Procedure','Fatigue / Medical','Unknown','Other'];
+const CONTRIBUTING_FACTORS = ['Rushing / Time Pressure','Inadequate PPE','Poor Housekeeping','Unfamiliar Task','Distraction','Fatigue','Inadequate Risk Assessment','Poor Communication','Inadequate Tooling / Equipment','Insufficient Lighting','Wet / Slippery Surface','Congested Workspace','Vehicle Movement Hazard','Noise / Hearing Protection Not Used','Hot Surface / Burn Risk','Pressurised System','Electrical Hazard','Working at Height','Manual Handling','Sharp Edges / Cutting Hazard'];
+const INJURY_TYPES = ['None','Laceration / Cut','Bruising / Contusion','Burn / Scald','Fracture','Sprain / Strain','Eye Injury','Head Injury / Concussion','Chemical Exposure','Crush Injury','Other'];
+const INJURY_LOCS = ['Head / Face','Eye(s)','Neck','Shoulder','Arm / Elbow / Wrist','Hand / Fingers','Torso / Chest / Back','Hip / Pelvis','Leg / Knee / Ankle','Foot / Toes','Multiple Locations'];
+const TREATMENT = ['None Required','First Aid On-Site','Hospital A&E','GP / Minor Injuries Unit','Ambulance Attended','Hospitalised','Other Medical Treatment'];
+
+let reports = [];
+let activeId = null;
+let reportCounter = 0;
+
+function makeRef(){
+  const now = new Date();
+  return 'INC-'+now.getFullYear().toString().slice(2)+String(now.getMonth()+1).padStart(2,'0')+'-'+String(++reportCounter).padStart(3,'0');
+}
+
+function newReport(){
+  const id='r'+Date.now();
+  return{
+    id, ref:makeRef(),
+    type:'Near-Miss', severity:1,
+    date:new Date().toISOString().slice(0,10), time:'',
+    location:'', locationDetail:'',
+    reportedBy:'', reportedByRole:'', reportedDate:new Date().toISOString().slice(0,10),
+    witnessName:'', witnessContact:'',
+    personInvolved:'', personRole:'', personStatus:'',
+    description:'', immediateAction:'', exactLocation:'',
+    injuryType:'None', injuryLocation:'', treatment:'None Required', medicalRef:'',
+    causePrimary:'', causeSecondary:'',
+    contributingFactors:[],
+    why1:'',why2:'',why3:'',why4:'',why5:'',
+    rootCause:'',
+    actions:[],
+    riskReassessment:'',
+    riddorRequired:false, riddorRef:'', riddorDate:'',
+    managerName:'', managerDate:'', managerComment:'',
+    learnerName:'', learnerDate:'',
+    status:'Open',
+  };
+}
+
+function addReport(){
+  const r = newReport();
+  reports.push(r);
+  activeId = r.id;
+  renderSidebar();
+  renderMain();
+}
+
+function delReport(id){
+  if(!confirm('Delete this report?'))return;
+  reports = reports.filter(r=>r.id!==id);
+  if(activeId===id) activeId = reports.length?reports[reports.length-1].id:null;
+  renderSidebar();
+  renderMain();
+}
+
+function switchReport(id){activeId=id;renderSidebar();renderMain();}
+function getReport(){return reports.find(r=>r.id===activeId);}
+
+// ═══════════════════════════════════════════
+//  SIDEBAR
+// ═══════════════════════════════════════════
+function renderSidebar(){
+  const el=document.getElementById('reportList');
+  if(!reports.length){el.innerHTML='<div style="padding:14px 10px;font-family:var(--fm);font-size:10px;color:var(--muted);text-align:center;">No reports yet</div>';return;}
+  const typeCls={'Near-Miss':'rtb-nearmiss','Minor Incident':'rtb-incident','Significant Incident':'rtb-incident','Dangerous Occurrence':'rtb-dangerous','Property / Vehicle Damage':'rtb-damage'};
+  el.innerHTML=reports.map(r=>`<div class="ri ${r.id===activeId?'active':''}" onclick="switchReport('${r.id}')">
+    <button class="ri-del" onclick="event.stopPropagation();delReport('${r.id}')">✕</button>
+    <div class="ri-ref">${r.ref}</div>
+    <div class="ri-title">${r.location||r.locationDetail||'New Report'}</div>
+    <div class="ri-meta">${r.date||'No date'} · Severity ${r.severity}</div>
+    <div><span class="ri-type-badge ${typeCls[r.type]||'rtb-incident'}">${r.type}</span></div>
+  </div>`).join('');
+}
+
+// ═══════════════════════════════════════════
+//  RENDER MAIN
+// ═══════════════════════════════════════════
+function renderMain(){
+  const main=document.getElementById('mainContent');
+  if(!activeId||!reports.length){main.innerHTML='<div class="empty-state"><div class="icon">🔴</div><h2>No reports yet</h2><p>Press <strong style="color:var(--red2)">+ NEW REPORT</strong> to begin.</p></div>';return;}
+  const r=getReport();if(!r)return;
+
+  const sevLabels=['','Near-Miss / Minor','Moderate / Significant','Serious / RIDDOR','Critical / Major'];
+  const sevCls=['','sev-1','sev-2','sev-3','sev-4'];
+
+  const cfHTML=CONTRIBUTING_FACTORS.map(f=>{
+    const checked=r.contributingFactors.includes(f);
+    return`<div class="cb-item ${checked?'checked':''}" onclick="toggleFactor('${f}')">
+      <div class="cb-box">${checked?'<span class="cb-tick">✓</span>':''}</div>
+      <span class="cb-label">${f}</span>
+    </div>`;
+  }).join('');
+
+  const sevHTML=[1,2,3,4].map(n=>`<div class="sev-opt so-${n} ${r.severity===n?'sel':''}" onclick="setSeverity(${n})">
+    <div class="so-num">${n}</div>
+    <div class="so-label">${['','Near-Miss','Moderate','Serious','Critical'][n]}</div>
+    <div class="so-desc">${['','Minor or no injury, no damage','Injury requiring treatment, some damage','RIDDOR-reportable, significant injury','Major injury, dangerous occurrence'][n]}</div>
+  </div>`).join('');
+
+  const actionsHTML=r.actions.map((a,i)=>`<tr>
+    <td><input type="text" value="${a.action||''}" placeholder="Corrective action…" onchange="updateAction(${i},'action',this.value)"></td>
+    <td style="width:120px;"><input type="text" value="${a.owner||''}" placeholder="Name" onchange="updateAction(${i},'owner',this.value)"></td>
+    <td style="width:100px;"><input type="date" value="${a.due||''}" onchange="updateAction(${i},'due',this.value)"></td>
+    <td style="width:90px;"><select onchange="updateAction(${i},'status',this.value)">
+      ${['Open','In Progress','Complete','Overdue'].map(s=>`<option value="${s}" ${a.status===s?'selected':''}>${s}</option>`).join('')}
+    </select></td>
+    <td style="width:30px;"><button class="del-row-btn" onclick="deleteAction(${i})">✕</button></td>
+  </tr>`).join('');
+
+  const riddorHTML = r.severity>=3 ? `<div class="riddor-box">
+    <div class="rb-title">⚠ RIDDOR Consideration Required</div>
+    <div class="rb-text">This incident has been rated Severity ${r.severity}. Under the <strong>Reporting of Injuries, Diseases and Dangerous Occurrences Regulations 2013 (RIDDOR)</strong>, certain incidents must be reported to the Health and Safety Executive (HSE) within specified timeframes. Fatalities and specified injuries must be reported immediately. Over-7-day incapacitation injuries must be reported within 15 days. Dangerous occurrences must be reported immediately. If in doubt, report. Failure to report is a criminal offence.
+    </div>
+  </div>` : '';
+
+  main.innerHTML=`<div class="report-editor">
+    <div class="re-header">
+      <div class="reh-left">
+        <div class="kicker">${r.ref} · Report ${reports.findIndex(x=>x.id===activeId)+1} of ${reports.length}</div>
+        <div class="title">🔴 ${r.type.toUpperCase()}</div>
+      </div>
+      <div class="reh-right">
+        <span class="sev-badge ${sevCls[r.severity]||'sev-1'}">Severity ${r.severity} — ${sevLabels[r.severity]}</span>
+        <select style="background:var(--s2);border:1px solid var(--rule2);border-radius:4px;padding:5px 8px;color:var(--text);font-family:var(--fm);font-size:10px;outline:none;cursor:pointer;" onchange="updateReport('status',this.value)">
+          ${['Open','Under Investigation','Action Required','Closed'].map(s=>`<option value="${s}" ${r.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+
+    <div class="re-section">
+
+      <!-- TYPE & SEVERITY -->
+      <div class="sec-card">
+        <div class="sc-hdr red-hdr"><span class="sc-hdr-icon">🔴</span><span class="sc-hdr-title" style="color:var(--red2);">Report Classification</span></div>
+        <div class="sc-body">
+          <div class="fg c3">
+            <div class="ff"><label>Report Type</label><select onchange="updateReport('type',this.value);renderSidebar();renderMain()">
+              ${REPORT_TYPES.map(t=>`<option value="${t}" ${r.type===t?'selected':''}>${t}</option>`).join('')}
+            </select></div>
+            <div class="ff"><label>Reference Number</label><input type="text" value="${r.ref}" onchange="updateReport('ref',this.value)"></div>
+            <div class="ff"><label>Status</label><select onchange="updateReport('status',this.value)">
+              ${['Open','Under Investigation','Action Required','Closed'].map(s=>`<option value="${s}" ${r.status===s?'selected':''}>${s}</option>`).join('')}
+            </select></div>
+          </div>
+          <div style="margin-bottom:10px;">
+            <div class="ff"><label style="margin-bottom:8px;display:block;">Severity Rating</label>
+              <div class="sev-selector">${sevHTML}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INCIDENT DETAILS -->
+      <div class="sec-card">
+        <div class="sc-hdr"><span class="sc-hdr-icon">📍</span><span class="sc-hdr-title slate">Incident Details</span></div>
+        <div class="sc-body">
+          <div class="fg c4">
+            <div class="ff"><label>Date of Incident</label><input type="date" value="${r.date}" onchange="updateReport('date',this.value)"></div>
+            <div class="ff"><label>Time of Incident</label><input type="time" value="${r.time}" onchange="updateReport('time',this.value)"></div>
+            <div class="ff"><label>Location (general)</label><select onchange="updateReport('location',this.value)">
+              <option value="" ${!r.location?'selected':''}>— Select —</option>
+              ${LOCATIONS.map(l=>`<option value="${l}" ${r.location===l?'selected':''}>${l}</option>`).join('')}
+            </select></div>
+            <div class="ff"><label>Exact Location / Description</label><input type="text" value="${r.exactLocation||''}" placeholder="e.g. Garage 5, Bay 2" onchange="updateReport('exactLocation',this.value)"></div>
+          </div>
+          <div class="fg">
+            <div class="ff"><label>Description of Incident / Near-Miss (what happened, in sequence)</label>
+              <textarea rows="5" placeholder="Describe the sequence of events leading up to and including the incident. Be factual and precise — include time, what was happening, who was involved, and what the outcome was." onchange="updateReport('description',this.value)">${r.description||''}</textarea></div>
+          </div>
+          <div class="fg">
+            <div class="ff"><label>Immediate Actions Taken</label>
+              <textarea rows="3" placeholder="What was done immediately after the incident? e.g. first aid administered, area made safe, work stopped, persons involved removed from area…" onchange="updateReport('immediateAction',this.value)">${r.immediateAction||''}</textarea></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PERSONS INVOLVED -->
+      <div class="sec-card">
+        <div class="sc-hdr"><span class="sc-hdr-icon">👤</span><span class="sc-hdr-title slate">Persons Involved</span></div>
+        <div class="sc-body">
+          <div class="fg c3">
+            <div class="ff"><label>Person Involved (name)</label><input type="text" value="${r.personInvolved||''}" placeholder="Full name or 'None'" onchange="updateReport('personInvolved',this.value)"></div>
+            <div class="ff"><label>Role / Position</label><input type="text" value="${r.personRole||''}" placeholder="e.g. Learner, Driver, Mechanic" onchange="updateReport('personRole',this.value)"></div>
+            <div class="ff"><label>Status (staff/learner/visitor etc)</label><input type="text" value="${r.personStatus||''}" placeholder="e.g. Learner" onchange="updateReport('personStatus',this.value)"></div>
+          </div>
+          <div class="fg c2">
+            <div class="ff"><label>Witness Name(s)</label><input type="text" value="${r.witnessName||''}" placeholder="Full name(s)" onchange="updateReport('witnessName',this.value)"></div>
+            <div class="ff"><label>Witness Contact Details</label><input type="text" value="${r.witnessContact||''}" placeholder="Phone / email" onchange="updateReport('witnessContact',this.value)"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INJURY -->
+      <div class="sec-card">
+        <div class="sc-hdr red-hdr"><span class="sc-hdr-icon">🩹</span><span class="sc-hdr-title" style="color:var(--red2);">Injury / Harm Details</span></div>
+        <div class="sc-body">
+          ${riddorHTML}
+          <div class="fg c4">
+            <div class="ff"><label>Injury Type</label><select onchange="updateReport('injuryType',this.value)">
+              ${INJURY_TYPES.map(t=>`<option value="${t}" ${r.injuryType===t?'selected':''}>${t}</option>`).join('')}
+            </select></div>
+            <div class="ff"><label>Body Location</label><select onchange="updateReport('injuryLocation',this.value)">
+              <option value="" ${!r.injuryLocation?'selected':''}>— Select —</option>
+              ${INJURY_LOCS.map(l=>`<option value="${l}" ${r.injuryLocation===l?'selected':''}>${l}</option>`).join('')}
+            </select></div>
+            <div class="ff"><label>Treatment Given</label><select onchange="updateReport('treatment',this.value)">
+              ${TREATMENT.map(t=>`<option value="${t}" ${r.treatment===t?'selected':''}>${t}</option>`).join('')}
+            </select></div>
+            <div class="ff"><label>Medical Reference / Record No.</label><input type="text" value="${r.medicalRef||''}" placeholder="If applicable" onchange="updateReport('medicalRef',this.value)"></div>
+          </div>
+          <div class="fg c3">
+            <div class="ff"><label>RIDDOR Reportable?</label><select onchange="updateReport('riddorRequired',this.value==='true')">
+              <option value="false" ${!r.riddorRequired?'selected':''}>No</option>
+              <option value="true" ${r.riddorRequired?'selected':''}>Yes — reported to HSE</option>
+            </select></div>
+            <div class="ff"><label>RIDDOR / HSE Reference</label><input type="text" value="${r.riddorRef||''}" placeholder="HSE reference number" onchange="updateReport('riddorRef',this.value)"></div>
+            <div class="ff"><label>Date Reported to HSE</label><input type="date" value="${r.riddorDate||''}" onchange="updateReport('riddorDate',this.value)"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CAUSE ANALYSIS -->
+      <div class="sec-card">
+        <div class="sc-hdr amber-hdr"><span class="sc-hdr-icon">🔍</span><span class="sc-hdr-title" style="color:var(--amber2);">Cause Analysis</span></div>
+        <div class="sc-body">
+          <div class="fg c2">
+            <div class="ff"><label>Primary Cause Category</label><select onchange="updateReport('causePrimary',this.value)">
+              <option value="" ${!r.causePrimary?'selected':''}>— Select —</option>
+              ${CAUSE_CATS.map(c=>`<option value="${c}" ${r.causePrimary===c?'selected':''}>${c}</option>`).join('')}
+            </select></div>
+            <div class="ff"><label>Secondary Cause (if applicable)</label><select onchange="updateReport('causeSecondary',this.value)">
+              <option value="" ${!r.causeSecondary?'selected':''}>— Select —</option>
+              ${CAUSE_CATS.map(c=>`<option value="${c}" ${r.causeSecondary===c?'selected':''}>${c}</option>`).join('')}
+            </select></div>
+          </div>
+          <div class="ff" style="margin-bottom:12px;"><label>Contributing Factors (select all that apply)</label>
+            <div class="cb-grid" style="margin-top:6px;">${cfHTML}</div>
+          </div>
+          <div class="ff" style="margin-bottom:12px;"><label>5 Whys Root Cause Analysis</label>
+            <div style="font-family:var(--fm);font-size:10px;color:var(--muted);margin:6px 0 8px;">Ask "Why did this happen?" five times in sequence to identify the root cause. Each answer becomes the input for the next question.</div>
+            <div class="why-list">
+              ${[1,2,3,4,5].map(n=>`<div class="why-row">
+                <span class="why-num">Why ${n}</span>
+                <textarea class="why-input" rows="1" placeholder="Why ${n}…" onchange="updateReport('why${n}',this.value)">${r['why'+n]||''}</textarea>
+              </div>`).join('')}
+            </div>
+          </div>
+          <div class="ff"><label>Root Cause Statement (summary)</label>
+            <textarea rows="3" placeholder="Summarise the root cause identified through the 5 Whys analysis…" onchange="updateReport('rootCause',this.value)">${r.rootCause||''}</textarea></div>
+        </div>
+      </div>
+
+      <!-- CORRECTIVE ACTIONS -->
+      <div class="sec-card">
+        <div class="sc-hdr"><span class="sc-hdr-icon">✅</span><span class="sc-hdr-title blue">Corrective Actions & Preventive Measures</span></div>
+        <div class="sc-body">
+          <table class="action-table">
+            <thead><tr><th>Action Required</th><th style="width:120px;">Owner</th><th style="width:100px;">Due Date</th><th style="width:90px;">Status</th><th style="width:30px;"></th></tr></thead>
+            <tbody id="actionsBody">${actionsHTML||'<tr><td colspan="5" style="text-align:center;padding:16px;font-family:var(--fm);font-size:11px;color:var(--muted);">No actions added yet</td></tr>'}</tbody>
+          </table>
+          <button class="add-action-btn" onclick="addAction()">+ Add Corrective Action</button>
+          <div class="ff" style="margin-top:10px;"><label>Risk Assessment Re-evaluation</label>
+            <textarea rows="3" placeholder="Has the risk assessment been updated? What control measures have been added or strengthened?" onchange="updateReport('riskReassessment',this.value)">${r.riskReassessment||''}</textarea></div>
+        </div>
+      </div>
+
+      <!-- REPORTER & SIGN OFF -->
+      <div class="sec-card">
+        <div class="sc-hdr"><span class="sc-hdr-icon">🖊</span><span class="sc-hdr-title slate">Reporter & Sign-Off</span></div>
+        <div class="sc-body">
+          <div class="fg c3" style="margin-bottom:14px;">
+            <div class="ff"><label>Reported By (name)</label><input type="text" value="${r.reportedBy||''}" placeholder="Full name" onchange="updateReport('reportedBy',this.value)"></div>
+            <div class="ff"><label>Role / Position</label><input type="text" value="${r.reportedByRole||''}" placeholder="e.g. Lead Learner, Tutor" onchange="updateReport('reportedByRole',this.value)"></div>
+            <div class="ff"><label>Date Reported</label><input type="date" value="${r.reportedDate||''}" onchange="updateReport('reportedDate',this.value)"></div>
+          </div>
+          <div class="signoff-grid">
+            <div class="so-box">
+              <div class="sob-title">Manager / Supervisor Review</div>
+              <div class="sob-fields">
+                <div><label>Name</label><input type="text" value="${r.managerName||''}" placeholder="Full name" onchange="updateReport('managerName',this.value)"></div>
+                <div><label>Date Reviewed</label><input type="date" value="${r.managerDate||''}" onchange="updateReport('managerDate',this.value)"></div>
+                <div><label>Comments / Actions Approved</label><input type="text" value="${r.managerComment||''}" placeholder="Comment…" onchange="updateReport('managerComment',this.value)"></div>
+              </div>
+            </div>
+            <div class="so-box">
+              <div class="sob-title">Learner Acknowledgement</div>
+              <div class="sob-fields">
+                <div><label>Learner Name</label><input type="text" value="${r.learnerName||''}" placeholder="Full name" onchange="updateReport('learnerName',this.value)"></div>
+                <div><label>Date</label><input type="date" value="${r.learnerDate||''}" onchange="updateReport('learnerDate',this.value)"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+//  STATE HELPERS
+// ═══════════════════════════════════════════
+function updateReport(key,val){const r=getReport();if(r)r[key]=val;}
+function setSeverity(n){
+  const r=getReport();if(!r)return;r.severity=n;
+  // update badge and severity options without full re-render
+  const sevLabels=['','Near-Miss / Minor','Moderate / Significant','Serious / RIDDOR','Critical / Major'];
+  const sevCls=['','sev-1','sev-2','sev-3','sev-4'];
+  const badge=document.querySelector('.sev-badge');
+  if(badge){badge.className='sev-badge '+(sevCls[n]||'sev-1');badge.textContent='Severity '+n+' — '+sevLabels[n];}
+  document.querySelectorAll('.sev-opt').forEach((el,i)=>{el.classList.toggle('sel',i+1===n);});
+  renderSidebar();
+}
+function toggleFactor(f){
+  const r=getReport();if(!r)return;
+  const idx=r.contributingFactors.indexOf(f);
+  if(idx>=0)r.contributingFactors.splice(idx,1);else r.contributingFactors.push(f);
+  const item=[...document.querySelectorAll('.cb-item')].find(el=>el.textContent.trim()===f);
+  if(item){item.classList.toggle('checked');const box=item.querySelector('.cb-box');if(box)box.innerHTML=r.contributingFactors.includes(f)?'<span class="cb-tick">✓</span>':'';}
+}
+function addAction(){
+  const r=getReport();if(!r)return;
+  r.actions.push({action:'',owner:'',due:'',status:'Open'});
+  const tbody=document.getElementById('actionsBody');
+  if(!tbody)return;
+  const i=r.actions.length-1;const a=r.actions[i];
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td><input type="text" value="" placeholder="Corrective action…" onchange="updateAction(${i},'action',this.value)"></td><td style="width:120px;"><input type="text" value="" placeholder="Name" onchange="updateAction(${i},'owner',this.value)"></td><td style="width:100px;"><input type="date" onchange="updateAction(${i},'due',this.value)"></td><td style="width:90px;"><select onchange="updateAction(${i},'status',this.value)">${['Open','In Progress','Complete','Overdue'].map(s=>`<option value="${s}">${s}</option>`).join('')}</select></td><td style="width:30px;"><button class="del-row-btn" onclick="deleteAction(${i})">✕</button></td>`;
+  tbody.appendChild(tr);setTimeout(()=>tr.querySelector('input').focus(),30);
+}
+function updateAction(i,key,val){const r=getReport();if(r&&r.actions[i])r.actions[i][key]=val;}
+function deleteAction(i){const r=getReport();if(!r)return;r.actions.splice(i,1);renderMain();}
+
+// ═══════════════════════════════════════════
+//  PDF
+// ═══════════════════════════════════════════
+function generatePDF(){
+  if(!reports.length){alert('No reports to export.');return;}
+  const btn=document.getElementById('pdfBtn');
+  btn.textContent='⏳ Generating…';btn.disabled=true;
+  setTimeout(()=>{
+    try{
+      const{jsPDF}=window.jspdf;
+      const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+      const PW=210,PH=297,ML=13,MR=13,CW=PW-ML-MR;
+      let y=14,pg=1;
+      const org={org:document.getElementById('f-org').value,venue:document.getElementById('f-venue').value,hsm:document.getElementById('f-hsm').value,ins:document.getElementById('f-ins').value};
+      const RED=[220,38,38],RED2=[153,27,27];
+      const INK=[7,9,15],DARK=[17,24,40],MID=[100,116,139],DIM=[148,163,184];
+      const RULE=[203,213,225],TXT=[30,41,59],WHITE=[255,255,255],BG=[242,244,247];
+      const GREEN=[22,163,74],AMBER=[217,119,6],BLUE=[37,99,235];
+      const PALE_RED=[254,242,242],PALE_AMBER=[255,251,235],PALE_GREEN=[240,253,244],PALE_BLUE=[239,246,255];
+
+      function hdr(){doc.setFillColor(...INK);doc.rect(0,0,PW,10,'F');doc.setFillColor(...RED);doc.rect(0,0,PW,2,'F');doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...DIM);doc.text('INCIDENT REPORT  |  '+(org.org||'—')+'  |  '+(org.venue||'—'),ML,7);doc.setTextColor(...RED);doc.text('Pg '+pg,PW-MR,7,{align:'right'});y=15;}
+      function ftr(){doc.setFillColor(...INK);doc.rect(0,PH-8,PW,8,'F');doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...RULE);doc.text('Level 3 Motorsport — Incident & Near-Miss Report',ML,PH-3);doc.text(new Date().toLocaleDateString('en-GB'),PW-MR,PH-3,{align:'right'});}
+      function np(n){if(y+n>PH-12){ftr();doc.addPage();pg++;hdr();}}
+      function field(label,val,x,fy,w){doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...DIM);doc.text(label,x,fy);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...TXT);const lines=doc.splitTextToSize(val||'—',w-4);doc.text(lines[0]||'—',x,fy+5);}
+      function textBlock(label,val,fy2){if(!val)return;const lines=doc.splitTextToSize(val,CW-8);const rh=lines.length*4+10;np(rh+2);doc.setFillColor(...BG);doc.rect(ML,y,CW,rh,'F');doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...RED2);doc.text(label,ML+4,y+6);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...MID);lines.forEach((l,li)=>doc.text(l,ML+4,y+10+li*4));y+=rh+3;}
+
+      const sevColor=[null,BLUE,AMBER,RED,RED2];
+      const sevBg=[null,PALE_BLUE,PALE_AMBER,PALE_RED,PALE_RED];
+
+      // COVER — overview of all reports
+      doc.setFillColor(...INK);doc.rect(0,0,PW,PH,'F');doc.setFillColor(...RED);doc.rect(0,0,PW,3,'F');doc.setFillColor(...DARK);doc.rect(0,3,PW,PH-3,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...RED);doc.text('LEVEL 3 MOTORSPORT — HEALTH & SAFETY',ML,46);
+      doc.setFontSize(42);doc.setTextColor(255,255,255);doc.text('INCIDENT &',ML,76);doc.setTextColor(...RED);doc.text('NEAR-MISS REPORTS',ML,98);
+      doc.setFontSize(9);doc.setTextColor(...MID);doc.setFont('helvetica','normal');doc.text(reports.length+' report'+(reports.length!==1?'s':'')+' on record  ·  '+org.org+(org.venue?' · '+org.venue:''),ML,110);
+      doc.setFillColor(18,24,38);doc.rect(ML,124,CW,reports.length*14+10,'F');
+      doc.setFillColor(...RED);doc.rect(ML,124,CW,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(255,255,255);doc.text('REPORT REGISTER',ML+4,129.5);
+      reports.forEach((r,i)=>{const fy=134+i*14;const sc=sevColor[r.severity]||BLUE;doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...sc);doc.text('S'+r.severity,ML+4,fy+5);doc.setTextColor(200,215,235);doc.text(r.ref,ML+14,fy+5);doc.setTextColor(180,200,230);doc.text(r.type,ML+46,fy+5);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...MID);doc.text(r.date||'—',ML+110,fy+5);doc.text(r.status||'Open',ML+140,fy+5);});
+      ftr();
+
+      // EACH REPORT
+      reports.forEach(r=>{
+        doc.addPage();pg++;hdr();
+        const sc=sevColor[r.severity]||BLUE;const sb=sevBg[r.severity]||PALE_BLUE;
+        // Ref banner
+        doc.setFillColor(...DARK);doc.rect(ML,y,CW,13,'F');doc.setFillColor(...sc);doc.rect(ML,y,3,13,'F');
+        doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...sc);doc.text(r.ref,ML+6,y+9);
+        doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(200,215,235);doc.text(r.type.toUpperCase(),ML+42,y+9);
+        doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...sc);doc.text('SEVERITY '+r.severity,PW-MR,y+9,{align:'right'});y+=16;
+        // Details grid
+        const gw=CW/4;
+        [['Date',r.date],['Time',r.time],['Location',r.location],['Exact Location',r.exactLocation]].forEach(([l,v],i)=>{field(l,v,ML+i*gw,y,gw);});y+=13;
+        [['Reported By',r.reportedBy],['Role',r.reportedByRole],['Date Reported',r.reportedDate],['Witness',r.witnessName]].forEach(([l,v],i)=>{field(l,v,ML+i*gw,y,gw);});y+=13;
+        // Injury row
+        doc.setFillColor(...sb);doc.rect(ML,y,CW,12,'F');doc.setDrawColor(...RULE);doc.rect(ML,y,CW,12,'S');
+        [['Injury Type',r.injuryType],['Body Location',r.injuryLocation||'N/A'],['Treatment',r.treatment],['RIDDOR',r.riddorRequired?'YES — Ref: '+(r.riddorRef||'Pending'):'No']].forEach(([l,v],i)=>{field(l,v,ML+4+i*gw,y+2,gw);});y+=15;
+        // Text blocks
+        textBlock('DESCRIPTION OF INCIDENT',r.description,y);
+        textBlock('IMMEDIATE ACTIONS TAKEN',r.immediateAction,y);
+        // Cause
+        if(r.causePrimary||r.contributingFactors.length){
+          np(12);doc.setFillColor(...PALE_AMBER);doc.rect(ML,y,CW,10,'F');doc.setFillColor(...AMBER);doc.rect(ML,y,2,10,'F');
+          doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...INK);doc.text('CAUSE ANALYSIS',ML+5,y+7);y+=13;
+          if(r.causePrimary){np(6);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...DIM);doc.text('Primary Cause',ML,y+4);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...TXT);doc.text(r.causePrimary,ML,y+9);y+=12;}
+          if(r.contributingFactors.length){np(6);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...DIM);doc.text('Contributing Factors',ML,y+4);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...AMBER);doc.text(r.contributingFactors.join(' · '),ML,y+9);y+=12;}
+          // 5 Whys
+          const whys=[r.why1,r.why2,r.why3,r.why4,r.why5].filter(Boolean);
+          if(whys.length){np(8);doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...AMBER);doc.text('5 WHYS ROOT CAUSE ANALYSIS',ML,y+5);y+=8;whys.forEach((w,i)=>{const lines=doc.splitTextToSize((i+1)+'. '+w,CW-8);const rh=lines.length*4+4;np(rh);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...MID);lines.forEach((l,li)=>doc.text(l,ML+4,y+4+li*4));y+=rh;});}
+          if(r.rootCause){np(10);doc.setFillColor(255,251,235);doc.rect(ML,y,CW,9,'F');doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...AMBER);doc.text('ROOT CAUSE: ',ML+4,y+6);doc.setFont('helvetica','normal');doc.setTextColor(...TXT);doc.text(r.rootCause,ML+32,y+6);y+=12;}
+        }
+        // Actions
+        if(r.actions.length){
+          np(12);doc.setFillColor(240,253,244);doc.rect(ML,y,CW,10,'F');doc.setFillColor(...GREEN);doc.rect(ML,y,2,10,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...INK);doc.text('CORRECTIVE ACTIONS ('+r.actions.length+')',ML+5,y+7);y+=13;
+          doc.autoTable({startY:y,head:[['Action','Owner','Due Date','Status']],body:r.actions.map(a=>[a.action||'—',a.owner||'—',a.due||'—',a.status||'Open']),
+            margin:{left:ML,right:MR},tableWidth:CW,styles:{fontSize:8,cellPadding:2.5,textColor:TXT,lineColor:RULE,lineWidth:0.1},
+            headStyles:{fillColor:INK,textColor:WHITE,fontStyle:'bold',fontSize:7.5},
+            columnStyles:{3:{textColor:GREEN}},alternateRowStyles:{fillColor:BG}});
+          y=doc.lastAutoTable.finalY+6;
+        }
+        // Sign off
+        np(22);doc.setFillColor(...BG);doc.rect(ML,y,CW,20,'F');doc.setDrawColor(...RULE);doc.rect(ML,y,CW,20,'S');doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...RED2);doc.text('SIGN-OFF',ML+4,y+7);
+        [['Reported By',r.reportedBy],['Manager/Supervisor',r.managerName],['Date Reviewed',r.managerDate],['Learner Acknowledgement',r.learnerName]].forEach(([l,v],i)=>{const sx=ML+4+i*CW/4;doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...DIM);doc.text(l,sx,y+12);doc.setFont('helvetica','bold');doc.setTextColor(...TXT);doc.text(v||'—',sx,y+17);doc.setDrawColor(...RULE);doc.line(sx,y+19,sx+CW/4-4,y+19);});
+        ftr();
+      });
+
+      doc.save('Incident_Reports_'+(org.org||'Motorsport').replace(/[^a-z0-9]/gi,'_')+'_'+new Date().toISOString().slice(0,10)+'.pdf');
+    }catch(err){alert('PDF error: '+err.message);console.error(err);}
+    btn.textContent='⬇ Export PDF';btn.disabled=false;
+  },80);
+}
+
+// INIT
+renderSidebar();
+</script>
+</body>
+</html>
